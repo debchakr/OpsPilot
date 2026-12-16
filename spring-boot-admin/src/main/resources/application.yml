@@ -1,0 +1,18 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: spring-boot-admin
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+opspilot:
+  watcher:
+    enabled: true
+    interval-ms: 15000     # raw reading every 5 minutes (use 15000 while testing)
+    initial-delay-ms: 20000
+    metric-name: logback.events
+    metric-tag: level:error
+    opspilot-url: http://localhost:8090

@@ -1,0 +1,57 @@
+server:
+  port: 8090
+
+spring:
+  application:
+    name: opspilot-platform
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/opspilot}
+    username: ${DB_USER:opspilot}
+    password: ${DB_PASSWORD:change-me}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate      # schema is owned by Flyway, never by Hibernate
+  flyway:
+    enabled: true
+  modulith:
+    events:
+      jdbc:
+        schema-initialization:
+          enabled: false      # event_publication is created by Flyway (V4)
+      republish-outstanding-events-on-restart: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+opspilot:
+  seed-sample-data: true      # registers the two sample apps on first start
+  retention-days: 30          # evidence summaries older than this are deleted daily
+  anomaly:
+    default-threshold: 20     # used when an environment sets no errorThreshold
+  knowledge:
+    embedding-url: http://localhost:11434
+    embedding-model: nomic-embed-text
+    dimensions: 768
+    chunk-size: 800
+    default-top-k: 4
+  investigation:
+    enabled: true
+    url: http://localhost:11434
+    model: llama3.2:3b
+    timeout-seconds: 600
+    max-evidence-chars: 3000
+    trigger-source: splunk
+    knowledge-top-k: 3
+    min-knowledge-score: 0.45
+  splunk:
+    enabled: true
+    base-url: https://localhost:8089
+    username: admin
+    password: ${SPLUNK_PASSWORD:ChangeMe123!}
+    index: main
+    max-groups: 20            # top error groups kept per incident
+    insecure-tls: true        # LOCAL DEV ONLY: Splunk uses a self-signed certificate

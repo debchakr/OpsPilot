@@ -1,0 +1,2 @@
+ALTER TABLE incidents ALTER COLUMN status TYPE VARCHAR(20);
+ALTER TABLE incidents ADD COLUMN recovered_at TIMESTAMPTZ;

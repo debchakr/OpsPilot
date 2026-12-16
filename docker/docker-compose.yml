@@ -1,0 +1,79 @@
+name: opspilot
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: opspilot
+      POSTGRES_USER: opspilot
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+
+  # Local Splunk Enterprise (free trial licence). Needs roughly 4 GB RAM and 2-3 minutes to start.
+  splunk:
+    image: splunk/splunk:latest
+    platform: linux/amd64
+    environment:
+      SPLUNK_START_ARGS: --accept-license
+      SPLUNK_GENERAL_TERMS: --accept-sgt-current-at-splunk-com
+      SPLUNK_PASSWORD: ${SPLUNK_PASSWORD:-ChangeMe123!}
+    ports:
+      - "8000:8000"   # Splunk Web
+      - "8089:8089"   # management / REST API (used by OpsPilot)
+    volumes:
+      - splunkdata:/opt/splunk/var
+      - ../logs:/opt/app-logs:ro   # the apps' log files; Splunk monitors this folder
+
+  prometheus:
+    image: prom/prometheus:latest
+    volumes: ["./prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["9090:9090"]
+
+  grafana:
+    image: grafana/grafana:latest
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+    volumes: ["./grafana/provisioning:/etc/grafana/provisioning:ro"]
+    ports: ["3000:3000"]
+    depends_on: [prometheus]
+
+  ollama:
+    image: ollama/ollama:latest
+    ports: ["11434:11434"]
+    volumes: ["ollama:/root/.ollama"]
+
+  spring-boot-admin:
+    build:
+      context: ..
+      args: { MODULE: spring-boot-admin }
+    ports: ["8081:8080"]
+
+  orders-service:
+    build:
+      context: ..
+      args: { MODULE: sample-apps/orders-service }
+    environment:
+      ADMIN_SERVER_URL: http://spring-boot-admin:8080
+      SERVICE_URL: http://orders-service:8080
+      LOG_DIR: /logs
+    ports: ["8082:8080"]
+    volumes: ["../logs:/logs"]
+    depends_on: [spring-boot-admin]
+
+  payments-service:
+    build:
+      context: ..
+      args: { MODULE: sample-apps/payments-service }
+    environment:
+      ADMIN_SERVER_URL: http://spring-boot-admin:8080
+      SERVICE_URL: http://payments-service:8080
+      LOG_DIR: /logs
+    ports: ["8083:8080"]
+    volumes: ["../logs:/logs"]
+    depends_on: [spring-boot-admin]
+
+volumes:
+  pgdata:
+  ollama:
+  splunkdata:

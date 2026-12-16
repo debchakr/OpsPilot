@@ -1,0 +1,10 @@
+target/
+logs/
+*.log
+.idea/
+*.iml
+.env
+HELP.md
+certs/*.crt
+certs/*.cer
+*.jks

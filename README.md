@@ -1,0 +1,236 @@
+# OpsPilot AI
+
+> **Step 6 (current):** the `platform` module is now a Spring Modulith application following the agreed design.
+> Sections for Steps 3-5 further down describe the OLD flow (collector, `/api/alerts/*`, `/api/collection/*`); those
+> endpoints no longer exist. Read this section first.
+
+## Step 6: Modulith platform (Phases 1 and 2)
+
+Modules inside `platform` (one package each, they talk only through events in `events`):
+
+| Module    | What it does | Endpoints |
+|-----------|--------------|-----------|
+| registry  | Applications, environments, thresholds, self-registration | `/api/registrations` (POST, `/validate`, GET/PUT `/{appId}`), `/api/applications...`, `PATCH /api/applications/{id}/status`, `GET .../environments/{envId}/test/{health\|metrics}` |
+| intake    | Receives readings, opens/closes incidents | `POST /api/events/spring-admin`, `GET /api/incidents`, `GET /api/incidents/{id}`, `POST /api/incidents/{id}/close` |
+| anomaly   | Decides: new errors since last reading >= threshold | `GET /api/anomalies/state` |
+| evidence  | After an incident opens: Splunk grouped error summary, masked, stored | `GET /api/incidents/{id}/evidence`, `GET /api/evidence/splunk-diagnose/{envId}` |
+
+Flow: Spring Boot Admin (every 5 min, raw error counter) -> `POST /api/events/spring-admin` -> `MetricEventReceived`
+-> Anomaly Detection -> `AnomalyConfirmed` -> Intake opens ONE incident per application -> `IncidentOpened`
+-> Evidence Collection reads Splunk (only now) -> `EvidenceCollected`. Nothing is read from Splunk before an anomaly.
+When the error count stops rising, `AnomalyCleared` closes the incident.
+
+The first reading of an environment is only a baseline; an anomaly needs a second reading. A counter that drops
+(application restart) is treated as counting from zero. Threshold = new errors between two readings
+(`errorThreshold`, default 20, per environment).
+
+### Run
+
+1. `docker compose up -d` in `docker/` (Postgres + Splunk) as before.
+2. `mvn -q -DskipTests install`, then start platform (8090), spring-boot-admin (8080) and the sample apps.
+3. Flyway applies `V4__modulith_design.sql` (new columns, `anomaly_state`, `evidence_records`, `event_publication`).
+4. While testing, set `opspilot.watcher.interval-ms: 15000` in `spring-boot-admin/.../application.yml`
+   and register your app with a low `errorThreshold` (e.g. 3). Then call `http://localhost:8082/chaos/error` 4+ times.
+5. `GET /api/incidents?status=OPEN`, then `GET /api/incidents/{id}/evidence`.
+6. If evidence has 0 groups: `GET /api/evidence/splunk-diagnose/{envId}` shows the SPL sent and Splunk's answer.
+
+See `requests.http` for ready-made calls. Run `mvn -pl platform test` to execute `ModularityTests`
+(checks module boundaries and cycles).
+
+### Known limits of this step
+- Not compiled or run by the author (no Maven Central access in the build sandbox): expect to fix small compile errors.
+- Azure DevOps event endpoint, Knowledge/Vector, Investigation and Notification/Approval are not built yet (Phases 3+).
+- The old raw log collector was removed; its tables (`health_checks`, `metric_samples`, `log_events`) are unused.
+- The Splunk grouping query assumes the Spring Boot default log pattern; set `logSearch` per environment to change the base search.
+- Spring Modulith event registry (`event_publication`) is the part most likely to need adjustment for your exact Modulith version.
+
+---
+
+# OpsPilot AI – Step 1: Local environment and monitored apps
+
+Java 21 + Maven + Spring Boot 3.3. Two sample "agentless" apps expose actuator
+health/metrics/logs; Spring Boot Admin, Prometheus, Grafana, Postgres+pgvector
+and Ollama run alongside via Docker Compose.
+
+## Run (only Docker required)
+
+    cd docker
+    docker compose up --build
+
+## Run locally without Docker for the apps (needs JDK 21 + Maven)
+
+    mvn clean package -DskipTests
+    java -jar spring-boot-admin/target/spring-boot-admin-0.1.0-SNAPSHOT.jar --server.port=8081
+    java -jar sample-apps/orders-service/target/orders-service-0.1.0-SNAPSHOT.jar --server.port=8082 --SERVICE_URL=http://localhost:8082
+
+## Endpoints
+
+| What                 | URL                                  |
+|----------------------|--------------------------------------|
+| Spring Boot Admin    | http://localhost:8081                |
+| orders-service       | http://localhost:8082/orders         |
+| payments-service     | http://localhost:8083/payments       |
+| Prometheus           | http://localhost:9090/targets        |
+| Grafana (admin/admin)| http://localhost:3000                |
+| Ollama               | http://localhost:11434               |
+| Postgres             | localhost:5432 (opspilot / change-me)|
+
+## Generate anomalies (for later incident detection)
+
+    for i in $(seq 1 20); do curl -s localhost:8082/chaos/error > /dev/null; done
+    curl "localhost:8082/chaos/slow?ms=3000"
+
+Then query in Prometheus: `http_server_requests_seconds_count{status="500"}`
+
+## Pull a local model (used in Step 6)
+
+    docker exec -it opspilot-ollama-1 ollama pull llama3.1
+
+## Verification checklist
+
+- [ ] Spring Boot Admin shows both apps UP
+- [ ] Prometheus targets page shows both targets UP
+- [ ] `curl localhost:8082/actuator/health` returns UP
+- [ ] Error bursts visible in Prometheus metrics
+- [ ] Log files written to the `logs` volume
+
+## Banking-client notes
+
+- Change default passwords (`.env`) and never commit secrets.
+- Keep the LLM local (Ollama) by default; logs must not leave the bank network.
+- Secure actuator endpoints (separate management port + auth) before any non-local use.
+
+---
+
+# Step 2 – Platform skeleton and Application Registry
+
+New module `platform` (port 8090): Spring Boot + JPA + Flyway + Postgres.
+
+## Run
+
+1. Start Postgres (and the sample apps from Step 1):
+
+       cd docker
+       docker compose up postgres
+
+2. Run `com.cgi.opspilot.platform.PlatformApplication` (from IntelliJ, no arguments needed).
+   Flyway creates the schema on first start and seeds the two sample apps.
+3. Run orders-service on 8082 and payments-service on 8083 as in Step 1.
+
+## Try it
+
+Use `requests.http` (IntelliJ's built-in HTTP client) or curl:
+
+    curl localhost:8090/api/applications
+    curl localhost:8090/api/applications/<appId>/environments
+    curl localhost:8090/api/applications/<appId>/environments/<envId>/probe
+
+The probe calls the real actuator health endpoint of the registered environment.
+Stop orders-service and probe again: the status changes to UNREACHABLE.
+
+## Database
+
+    docker exec -it opspilot-postgres-1 psql -U opspilot -d opspilot -c "select * from applications;"
+
+---
+
+# Step 3 – Data Collection layer (Splunk in Docker)
+
+The platform now collects data on its own every 30 seconds for every enabled environment:
+
+| Data    | Adapter                    | Source                               | Stored in        |
+|---------|----------------------------|--------------------------------------|------------------|
+| Health  | HealthProbeService         | actuator `/actuator/health`          | `health_checks`  |
+| Metrics | PrometheusMetricsAdapter   | actuator `/actuator/prometheus`      | `metric_samples` |
+| Logs    | SplunkLogAdapter           | Splunk REST API (port 8089)          | `log_events`     |
+
+Adapters implement `MetricsAdapter` / `LogAdapter`, so Loki, Elastic or Dynatrace can be added later
+without touching the rest of the platform. Collected data older than 7 days is deleted hourly.
+
+## Run
+
+1. Both the apps (IntelliJ) and Splunk must use the same `logs` folder of the project root:
+   the run configurations of orders-service and payments-service need the **working directory**
+   set to the project root (the folder containing `docker/` and `pom.xml`), so they write `logs/orders-service.log`.
+   (Alternatively set the environment variable `LOG_DIR` to the absolute path of that folder.)
+2. Start Postgres and Splunk:
+
+       cd docker
+       docker compose up postgres splunk
+
+   Splunk needs ~4 GB RAM and 2-3 minutes. Wait until `docker ps` shows splunk as `healthy`.
+3. One-time Splunk setup (monitor the log folder):
+
+       .\splunk-setup.ps1        (Windows PowerShell)
+       ./splunk-setup.sh         (Git Bash / Linux / macOS)
+
+   Fallback if that command fails: open http://localhost:8000 (admin / ChangeMe123!),
+   Settings > Add Data > Monitor > Files & Directories, path `/opt/app-logs`, source type `Custom > spring_boot_log`,
+   index `main`.
+4. Start Admin (8081), orders-service (8082), payments-service (8083), then the platform (8090).
+   Flyway applies `V2__collection.sql`.
+
+## Try it
+
+    curl localhost:8082/chaos/error            # repeat 5-10 times
+    curl "localhost:8082/chaos/slow?ms=3000"
+
+In Splunk Web search: `index=main source="*orders-service.log" ERROR`
+
+Then wait up to 30 s (or call `POST /api/collection/run`) and open, with ids from `/api/applications`:
+
+    /api/applications/<appId>/environments/<envId>/health-checks
+    /api/applications/<appId>/environments/<envId>/metrics?name=http_requests_5xx_total
+    /api/applications/<appId>/environments/<envId>/logs?level=ERROR
+
+## Settings (platform/src/main/resources/application.yml)
+
+`opspilot.collection.*` controls interval, retention and the Splunk connection.
+`insecure-tls: true` accepts Splunk's self-signed certificate and is for local development ONLY.
+For a real Splunk, set `insecure-tls: false`, use a read-only service account and keep the password in a secret store.
+To override the search per environment, set `logSearch` when creating the environment
+(an SPL string starting with `search`).
+
+---
+
+# Step 4 – Alerts and incidents (event-driven)
+
+OpsPilot now reacts to alerts instead of only polling:
+
+| Alert source        | Trigger                                   | Endpoint                          | Incident type |
+|---------------------|-------------------------------------------|-----------------------------------|---------------|
+| Spring Boot Admin   | application status changes (e.g. DOWN)    | `POST /api/alerts/spring-admin`   | STATUS_DOWN   |
+| Splunk saved search | ERROR entries found in an application log | `POST /api/alerts/splunk?app=...` | LOG_ERRORS    |
+
+An alert opens an incident (or counts as another event of the incident that is already open), and OpsPilot
+immediately collects fresh evidence for that application. A Spring Boot Admin `UP` alert closes the
+STATUS_DOWN incident. Look at the result with `GET /api/incidents` and `GET /api/incidents/{id}/evidence`.
+
+The Spring Boot Admin side must POST this JSON to the endpoint:
+`{"application": "<name as registered in OpsPilot>", "status": "DOWN", "previousStatus": "UP"}`.
+Application names must match the names registered in OpsPilot (orders-service, payments-service).
+
+## Splunk alert for serious log entries (one-time setup in Splunk Web, http://localhost:8000)
+
+1. Settings > Server settings > Alert actions > Webhook allow list: add
+   `^http://host\.docker\.internal:8090/.*$` and save.
+2. Search & Reporting, run (time range: Last 5 minutes):
+
+       index=main (source="*orders-service.log" OR source="*payments-service.log")
+       | rex field=_raw "\s(?<level>ERROR|WARN)\s" | search level=ERROR | stats count by source
+
+3. Save As > Alert. Title `OpsPilot: errors in logs`. Type Scheduled, run every minute (cron `* * * * *`),
+   trigger when Number of Results > 0, Trigger: For each result, throttle 5 minutes per `source`.
+4. Add trigger action > Webhook, URL `http://host.docker.internal:8090/api/alerts/splunk`.
+5. Open http://localhost:8082/chaos/error a few times: within about a minute `GET /api/incidents` shows a LOG_ERRORS incident.
+
+## Step 5: Error-spike alert from Spring Boot Admin
+
+The Spring Boot Admin server now has `ErrorRateWatcher`. It reads each app's built-in error counter
+(`/actuator/metrics/logback.events?tag=level:error`) every 15s. If ERRORs rise by `threshold` (3) within
+`window-seconds` (120), it POSTs `{"application","status":"ERROR_SPIKE","detail"}` to OpsPilot
+`/api/alerts/spring-admin`, which opens an ERROR_SPIKE incident. When errors stop, it sends `ERROR_NORMAL` and the incident closes.
+
+Test: restart Spring Boot Admin and OpsPilot, then call `http://localhost:8082/chaos/error` 4 times quickly.
+Within ~15s check `GET http://localhost:8090/api/incidents?status=OPEN`.
+Settings: `spring-boot-admin/src/main/resources/application.yml` (`opspilot.watcher.*`).
