@@ -4,15 +4,49 @@
 
 The GitHub Actions workflow in `.github/workflows/ci.yml` runs on every push and pull request,
 and can also be started manually from the Actions tab. It uses Java 21 and Maven to build
-all four modules and run the tests, including the platform's module-boundary checks.
+all four modules and run the tests, including the platform's module-boundary checks
+and registry controller integration tests.
 Test reports are available as the `test-reports` artifact for 7 days, including on failed runs.
-No external services or repository secrets are required for the current tests.
+The integration tests require a running Docker-compatible container runtime; no manually
+provisioned database, Splunk, Ollama, or repository secrets are required.
 
 To run the same checks locally, use JDK 21 and run from the repository root:
 
 ```sh
 mvn --batch-mode --no-transfer-progress clean verify
 ```
+
+To run only the registry controller integration tests:
+
+```sh
+mvn -pl platform -Dtest=RegistryControllerIntegrationTests test
+```
+
+These `@SpringBootTest` starter examples cover `POST /api/applications` and
+`GET /api/applications/{id}` through MockMvc, using the real controller and repository.
+The POST example checks database persistence; the GET example shows how to arrange test
+data through the repository. Extend these examples to cover the remaining endpoints and error cases.
+Testcontainers starts an isolated
+`pgvector/pgvector:pg16` database, and Spring Boot connects it via `@ServiceConnection`.
+Flyway applies the production scripts in `platform/src/main/resources/db/migration`;
+Hibernate validates the resulting schema rather than creating it. `@ActiveProfiles("test")`
+loads `platform/src/test/resources/application-test.yml`, which disables sample data,
+Splunk, and investigation. Applications are cleared before each test so the examples run independently.
+Docker must be available; the tests fail rather than silently skip when it is unavailable.
+
+To run the small cross-module event test:
+
+```sh
+mvn -pl platform -Dtest=MetricEventModuleTests test
+```
+
+`MetricEventModuleTests` uses `@ApplicationModuleTest(extraIncludes = {"anomaly", "registry"})`
+and Modulith's `Scenario` API. It calls the real intake controller, which publishes
+`MetricEventReceived`, and waits for the anomaly module's asynchronous listener to persist
+the first reading as a `NORMAL` baseline. It also checks the published event's payload.
+The test uses the same test profile and isolated PostgreSQL container setup described above;
+it needs Docker but not Splunk or Ollama. Scenario commits the stimulus transaction so the
+after-commit listener runs, and explicitly cleans up the test application afterward.
 
 > **Step 6 (current):** the `platform` module is now a Spring Modulith application following the agreed design.
 > Sections for Steps 3-5 further down describe the OLD flow (collector, `/api/alerts/*`, `/api/collection/*`); those
