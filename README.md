@@ -3,25 +3,19 @@
 ## Continuous integration
 
 The GitHub Actions workflow in `.github/workflows/ci.yml` runs on every push and pull request,
-<<<<<<< HEAD
-and can also be started manually from the Actions tab. It uses Java 25 and Maven to build
-all four modules and run the tests, including the platform's module-boundary checks.
-Test reports are available as the `test-reports` artifact for 7 days, including on failed runs.
-No external services or repository secrets are required for the current tests.
-
-To run the same checks locally, use JDK 25 and run from the repository root:
-=======
 daily at 04:23 UTC, and manually from the Actions tab. OWASP Dependency-Check first scans
-direct and transitive dependencies across all four modules, including test dependencies.
+direct and transitive dependencies across all four modules, excluding test-scoped dependencies.
+Test-scoped dependencies are not packaged with the applications; their vulnerabilities do not gate CI.
 Known vulnerabilities with CVSS scores of 7 or higher (high/critical), or scanner errors,
 fail CI and prevent the build-and-test job from starting. Outdated versions without known
 vulnerabilities do not fail this check. HTML and JSON reports are available as the
 `dependency-check-reports` artifact for 7 days when the scanner produces them.
 
-After the scan passes, CI uses Java 21 and Maven to build all four modules and run the tests,
-including the platform's module-boundary checks.
+After the scan passes, CI uses Java 25 and Maven to build all four modules and run the tests,
+including the platform's module-boundary checks and registry controller integration tests.
 Test reports are available as the `test-reports` artifact for 7 days, including on failed runs.
-No external services or repository secrets are required for the current tests.
+The integration tests require a running Docker-compatible container runtime; no manually
+provisioned database, Splunk, or Ollama are required.
 
 The vulnerability scan needs internet access to vulnerability feeds. For faster NVD updates
 and fewer rate-limit failures, obtain a free [NVD API key](https://nvd.nist.gov/developers/request-an-api-key)
@@ -41,35 +35,45 @@ To block merging, add **Dependency vulnerability scan** and **Build and test** a
 status checks in the default branch's ruleset or branch protection, restricting bypasses
 as appropriate. Workflow files alone do not configure branch protection.
 
-To run the same checks locally, use JDK 21 and run from the repository root
+To run the same checks locally, use JDK 25 and run from the repository root
 (optionally export `NVD_API_KEY` first):
->>>>>>> main
 
 ```sh
 mvn --batch-mode --no-transfer-progress dependency-check:aggregate
 mvn --batch-mode --no-transfer-progress clean verify
 ```
 
-## Dependency updates
+To run only the registry controller integration tests:
 
-Dependabot is the sole dependency-update bot, configured in `.github/dependabot.yml`.
-It checks weekly for Maven dependency and plugin updates across all modules,
-GitHub Actions updates, root Dockerfile image updates, and image updates in
-`docker/docker-compose.yml`. Non-major Maven updates are grouped across modules;
-major updates remain separate. Maven allows up to 10 open version-update PRs;
-the other ecosystems use the default limit of 5 each.
+```sh
+mvn -pl platform -Dtest=RegistryControllerIntegrationTests test
+```
 
-Dependabot runs as a GitHub-managed service; no custom workflow or personal access
-token is required for these public dependencies. Review changes and CI results
-before merging.
+These `@SpringBootTest` starter examples cover `POST /api/applications` and
+`GET /api/applications/{id}` through MockMvc, using the real controller and repository.
+The POST example checks database persistence; the GET example shows how to arrange test
+data through the repository. Extend these examples to cover the remaining endpoints and error cases.
+Testcontainers starts an isolated
+`pgvector/pgvector:pg16` database, and Spring Boot connects it via `@ServiceConnection`.
+Flyway applies the production scripts in `platform/src/main/resources/db/migration`;
+Hibernate validates the resulting schema rather than creating it. `@ActiveProfiles("test")`
+loads `platform/src/test/resources/application-test.yml`, which disables sample data,
+Splunk, and investigation. Applications are cleared before each test so the examples run independently.
+Docker must be available; the tests fail rather than silently skip when it is unavailable.
 
-Existing container digest pins can be updated, but unpinned images are not
-automatically pinned to digests. Images using `latest` remain floating unless
-explicitly pinned to a version or digest.
+To run the small cross-module event test:
 
-Spring services and components use Lombok for constructor injection (`@RequiredArgsConstructor`)
-and logging (`@Slf4j`). Maven configures annotation processing; enable it in your IDE as well.
-The root `lombok.config` preserves Spring `@Value` annotations on generated constructor parameters.
+```sh
+mvn -pl platform -Dtest=MetricEventModuleTests test
+```
+
+`MetricEventModuleTests` uses `@ApplicationModuleTest(extraIncludes = {"anomaly", "registry"})`
+and Modulith's `Scenario` API. It calls the real intake controller, which publishes
+`MetricEventReceived`, and waits for the anomaly module's asynchronous listener to persist
+the first reading as a `NORMAL` baseline. It also checks the published event's payload.
+The test uses the same test profile and isolated PostgreSQL container setup described above;
+it needs Docker but not Splunk or Ollama. Scenario commits the stimulus transaction so the
+after-commit listener runs, and explicitly cleans up the test application afterward.
 
 > **Step 6 (current):** the `platform` module is now a Spring Modulith application following the agreed design.
 > Sections for Steps 3-5 further down describe the OLD flow (collector, `/api/alerts/*`, `/api/collection/*`); those
