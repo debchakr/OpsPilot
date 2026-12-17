@@ -3,14 +3,40 @@
 ## Continuous integration
 
 The GitHub Actions workflow in `.github/workflows/ci.yml` runs on every push and pull request,
-and can also be started manually from the Actions tab. It uses Java 21 and Maven to build
-all four modules and run the tests, including the platform's module-boundary checks.
+daily at 04:23 UTC, and manually from the Actions tab. OWASP Dependency-Check first scans
+direct and transitive dependencies across all four modules, including test dependencies.
+Known vulnerabilities with CVSS scores of 7 or higher (high/critical), or scanner errors,
+fail CI and prevent the build-and-test job from starting. Outdated versions without known
+vulnerabilities do not fail this check. HTML and JSON reports are available as the
+`dependency-check-reports` artifact for 7 days when the scanner produces them.
+
+After the scan passes, CI uses Java 21 and Maven to build all four modules and run the tests,
+including the platform's module-boundary checks.
 Test reports are available as the `test-reports` artifact for 7 days, including on failed runs.
 No external services or repository secrets are required for the current tests.
 
-To run the same checks locally, use JDK 21 and run from the repository root:
+The vulnerability scan needs internet access to vulnerability feeds. For faster NVD updates
+and fewer rate-limit failures, obtain a free [NVD API key](https://nvd.nist.gov/developers/request-an-api-key)
+and store it as the `NVD_API_KEY` Actions repository secret under Settings > Secrets and variables >
+Actions. Add the same secret under Dependabot secrets for Dependabot-triggered PR workflows.
+Without a key (including fork PRs, which cannot access repository secrets), downloads can
+be slow or rate-limited; scan errors fail CI rather than silently bypassing the check.
+CI caches the vulnerability database after successful runs and checks for updates on subsequent runs.
+
+Dependabot configuration in `.github/dependabot.yml` opens weekly version-update PRs for
+all Maven modules and GitHub Actions. Also enable **Dependency graph**, **Dependabot alerts**,
+and **Dependabot security updates** under the repository's security settings for automatic
+security-fix PRs. These settings are separate from the configuration file.
+
+To block merging, add **Dependency vulnerability scan** and **Build and test** as required
+status checks in the default branch's ruleset or branch protection, restricting bypasses
+as appropriate. Workflow files alone do not configure branch protection.
+
+To run the same checks locally, use JDK 21 and run from the repository root
+(optionally export `NVD_API_KEY` first):
 
 ```sh
+mvn --batch-mode --no-transfer-progress dependency-check:aggregate
 mvn --batch-mode --no-transfer-progress clean verify
 ```
 
