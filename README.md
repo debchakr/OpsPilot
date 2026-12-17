@@ -1,5 +1,19 @@
 # OpsPilot AI
 
+## Continuous integration
+
+The GitHub Actions workflow in `.github/workflows/ci.yml` runs on every push and pull request,
+and can also be started manually from the Actions tab. It uses Java 21 and Maven to build
+all four modules and run the tests, including the platform's module-boundary checks.
+Test reports are available as the `test-reports` artifact for 7 days, including on failed runs.
+No external services or repository secrets are required for the current tests.
+
+To run the same checks locally, use JDK 21 and run from the repository root:
+
+```sh
+mvn --batch-mode --no-transfer-progress clean verify
+```
+
 > **Step 6 (current):** the `platform` module is now a Spring Modulith application following the agreed design.
 > Sections for Steps 3-5 further down describe the OLD flow (collector, `/api/alerts/*`, `/api/collection/*`); those
 > endpoints no longer exist. Read this section first.
