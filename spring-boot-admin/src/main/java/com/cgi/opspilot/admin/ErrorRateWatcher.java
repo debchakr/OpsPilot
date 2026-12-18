@@ -1,6 +1,6 @@
 package com.cgi.opspilot.admin;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import de.codecentric.boot.admin.server.domain.entities.Instance;
 import de.codecentric.boot.admin.server.domain.entities.InstanceRepository;
 import org.slf4j.Logger;
@@ -83,7 +83,7 @@ public class ErrorRateWatcher {
                     .retrieve().body(JsonNode.class);
             if (json != null) {
                 for (JsonNode m : json.path("measurements")) {
-                    if ("COUNT".equals(m.path("statistic").asText())) return m.path("value").asDouble();
+                    if ("COUNT".equals(m.path("statistic").asString())) return m.path("value").asDouble();
                 }
             }
             return 0;

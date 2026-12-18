@@ -6,8 +6,8 @@ import com.cgi.opspilot.platform.registry.ApplicationEntity;
 import com.cgi.opspilot.platform.registry.ApplicationRepository;
 import com.cgi.opspilot.platform.registry.EnvironmentEntity;
 import com.cgi.opspilot.platform.registry.EnvironmentRepository;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,6 +26,7 @@ import java.util.List;
 public class EvidenceService {
 
     private static final Logger log = LoggerFactory.getLogger(EvidenceService.class);
+    public static final String SPLUNK = "splunk";
 
     private final ApplicationRepository applications;
     private final EnvironmentRepository environments;
@@ -57,16 +58,16 @@ public class EvidenceService {
             return;
         }
         if (!splunk.enabled()) {
-            record(incident, "splunk", "SKIPPED", List.of(), "Splunk is disabled (opspilot.splunk.enabled=false)");
+            record(incident, SPLUNK, "SKIPPED", List.of(), "Splunk is disabled (opspilot.splunk.enabled=false)");
             return;
         }
         try {
             List<ErrorGroup> groups = splunk.errorGroups(app, env, incident.windowFrom(), incident.windowTo());
-            record(incident, "splunk", "OK", groups, null);
+            record(incident, SPLUNK, "OK", groups, null);
             log.info("Incident {}: {} error group(s) stored from Splunk", incident.incidentId(), groups.size());
         } catch (Exception e) {
             log.warn("Incident {}: Splunk evidence failed: {}", incident.incidentId(), e.getMessage());
-            record(incident, "splunk", "FAILED", List.of(), e.getMessage());
+            record(incident, SPLUNK, "FAILED", List.of(), e.getMessage());
         }
     }
 
@@ -76,7 +77,7 @@ public class EvidenceService {
             summary = mapper.writeValueAsString(error == null
                     ? java.util.Map.of("groups", groups)
                     : java.util.Map.of("groups", groups, "error", error));
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             summary = "{}";
         }
         repository.insert(incident.incidentId(), source, status, groups.size(), summary,

@@ -6,10 +6,12 @@ import com.cgi.opspilot.platform.intake.Incident;
 import com.cgi.opspilot.platform.intake.IncidentRepository;
 import com.cgi.opspilot.platform.knowledge.KnowledgeHit;
 import com.cgi.opspilot.platform.knowledge.KnowledgeService;
+import com.cgi.opspilot.platform.registry.ApplicationEntity;
 import com.cgi.opspilot.platform.registry.ApplicationRepository;
+import com.cgi.opspilot.platform.registry.EnvironmentEntity;
 import com.cgi.opspilot.platform.registry.EnvironmentRepository;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
@@ -99,19 +101,19 @@ public class InvestigationService {
 
         List<KnowledgeHit> hits = relevantKnowledge(incident, evidence);
         String applicationName = applications.findById(incident.applicationId())
-                .map(a -> a.getName()).orElse("unknown");
+                .map(ApplicationEntity::getName).orElse("unknown");
         String environmentName = incident.environmentId() == null ? "unknown"
-                : environments.findById(incident.environmentId()).map(en -> en.getName()).orElse("unknown");
+                : environments.findById(incident.environmentId()).map(EnvironmentEntity::getName).orElse("unknown");
         String user = buildUserPrompt(incident, applicationName, environmentName, evidence, hits);
 
         try {
             String answer = llm.chatJson(SYSTEM_PROMPT, user);
             JsonNode json = mapper.readTree(answer);
-            String cause = json.path("probableCause").asText("").trim();
+            String cause = json.path("probableCause").asString("").trim();
             if (cause.isEmpty()) {
                 throw new LlmException("The model answer has no probableCause: " + abbreviate(answer, 300));
             }
-            String confidence = json.path("confidence").asText("LOW").trim().toUpperCase();
+            String confidence = json.path("confidence").asString("LOW").trim().toUpperCase();
             if (!List.of("LOW", "MEDIUM", "HIGH").contains(confidence)) {
                 confidence = "LOW";
             }
@@ -147,7 +149,7 @@ public class InvestigationService {
                     if (taken++ >= 3) {
                         break;
                     }
-                    query.append('\n').append(g.path("message").asText(""));
+                    query.append('\n').append(g.path("message").asString(""));
                 }
             }
             List<KnowledgeHit> found = knowledge.search(abbreviate(query.toString(), 1500),

@@ -2,8 +2,8 @@ package com.cgi.opspilot.platform.evidence;
 
 import com.cgi.opspilot.platform.registry.ApplicationEntity;
 import com.cgi.opspilot.platform.registry.EnvironmentEntity;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -116,7 +116,7 @@ public class SplunkEvidenceClient {
                 groups.add(new ErrorGroup(
                         text(r, "logger"),
                         masker.mask(text(r, "msg")),
-                        r.hasNonNull("count") ? Long.parseLong(r.get("count").asText()) : 0,
+                        r.hasNonNull("count") ? Long.parseLong(r.get("count").asString()) : 0,
                         iso(text(r, "first_seen")), iso(text(r, "last_seen")),
                         masker.mask(abbreviate(text(r, "sample"), 500))));
             } catch (Exception e) {
@@ -156,7 +156,7 @@ public class SplunkEvidenceClient {
 
     private static String text(JsonNode node, String field) {
         JsonNode v = node.get(field);
-        return v == null || v.isNull() ? "" : v.asText();
+        return v == null || v.isNull() ? "" : v.asString();
     }
 
     static String iso(String epochSeconds) {

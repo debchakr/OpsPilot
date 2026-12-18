@@ -3,12 +3,12 @@
 ## Continuous integration
 
 The GitHub Actions workflow in `.github/workflows/ci.yml` runs on every push and pull request,
-and can also be started manually from the Actions tab. It uses Java 21 and Maven to build
+and can also be started manually from the Actions tab. It uses Java 25 and Maven to build
 all four modules and run the tests, including the platform's module-boundary checks.
 Test reports are available as the `test-reports` artifact for 7 days, including on failed runs.
 No external services or repository secrets are required for the current tests.
 
-To run the same checks locally, use JDK 21 and run from the repository root:
+To run the same checks locally, use JDK 25 and run from the repository root:
 
 ```sh
 mvn --batch-mode --no-transfer-progress clean verify
@@ -62,7 +62,7 @@ See `requests.http` for ready-made calls. Run `mvn -pl platform test` to execute
 
 # OpsPilot AI – Step 1: Local environment and monitored apps
 
-Java 21 + Maven + Spring Boot 3.3. Two sample "agentless" apps expose actuator
+Java 25 + Maven + Spring Boot 4.2. Two sample "agentless" apps expose actuator
 health/metrics/logs; Spring Boot Admin, Prometheus, Grafana, Postgres+pgvector
 and Ollama run alongside via Docker Compose.
 
@@ -71,7 +71,7 @@ and Ollama run alongside via Docker Compose.
     cd docker
     docker compose up --build
 
-## Run locally without Docker for the apps (needs JDK 21 + Maven)
+## Run locally without Docker for the apps (needs JDK 25 + Maven)
 
     mvn clean package -DskipTests
     java -jar spring-boot-admin/target/spring-boot-admin-0.1.0-SNAPSHOT.jar --server.port=8081
