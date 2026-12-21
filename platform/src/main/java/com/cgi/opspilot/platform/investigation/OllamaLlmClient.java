@@ -1,7 +1,9 @@
 package com.cgi.opspilot.platform.investigation;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import org.springframework.stereotype.Component;
+
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -10,7 +12,6 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
@@ -47,10 +48,10 @@ class OllamaLlmClient implements LlmClient {
                         + abbreviate(response.body()) + " (is the model pulled? ollama pull " + config.getModel() + ")");
             }
             JsonNode content = mapper.readTree(response.body()).path("message").path("content");
-            if (content.isMissingNode() || content.asText().isBlank()) {
+            if (content.isMissingNode() || content.asString().isBlank()) {
                 throw new LlmException("Ollama returned an empty answer");
             }
-            return content.asText();
+            return content.asString();
         } catch (LlmException e) {
             throw e;
         } catch (InterruptedException e) {
