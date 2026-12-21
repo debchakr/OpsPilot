@@ -1,6 +1,7 @@
 package com.cgi.opspilot.platform.registry;
 
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,14 +18,11 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/applications")
 public class ApplicationController {
 
     private final ApplicationRepository repository;
-
-    public ApplicationController(ApplicationRepository repository) {
-        this.repository = repository;
-    }
 
     @GetMapping
     public List<ApplicationEntity> list() {

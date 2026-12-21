@@ -14,6 +14,10 @@ To run the same checks locally, use JDK 21 and run from the repository root:
 mvn --batch-mode --no-transfer-progress clean verify
 ```
 
+Spring services and components use Lombok for constructor injection (`@RequiredArgsConstructor`)
+and logging (`@Slf4j`). Maven configures annotation processing; enable it in your IDE as well.
+The root `lombok.config` preserves Spring `@Value` annotations on generated constructor parameters.
+
 > **Step 6 (current):** the `platform` module is now a Spring Modulith application following the agreed design.
 > Sections for Steps 3-5 further down describe the OLD flow (collector, `/api/alerts/*`, `/api/collection/*`); those
 > endpoints no longer exist. Read this section first.

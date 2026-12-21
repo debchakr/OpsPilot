@@ -1,7 +1,6 @@
 package com.cgi.opspilot.payments;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -11,9 +10,8 @@ import org.springframework.web.bind.annotation.RestController;
  * anomalies (latency spikes, error bursts) for OpsPilot incident detection.
  */
 @RestController
+@Slf4j
 public class PaymentsController {
-
-    private static final Logger log = LoggerFactory.getLogger(PaymentsController.class);
 
     @GetMapping("/payments")
     public String payments() {

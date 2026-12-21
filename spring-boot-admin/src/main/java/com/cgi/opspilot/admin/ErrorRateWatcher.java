@@ -3,8 +3,8 @@ package com.cgi.opspilot.admin;
 import com.fasterxml.jackson.databind.JsonNode;
 import de.codecentric.boot.admin.server.domain.entities.Instance;
 import de.codecentric.boot.admin.server.domain.entities.InstanceRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -25,9 +25,9 @@ import java.util.Set;
  * It decides nothing: OpsPilot's Anomaly Detection compares the reading with the registered threshold.
  */
 @Component
+@RequiredArgsConstructor
+@Slf4j
 public class ErrorRateWatcher {
-
-    private static final Logger log = LoggerFactory.getLogger(ErrorRateWatcher.class);
 
     private final InstanceRepository instances;
     private final RestClient http = RestClient.create();
@@ -36,10 +36,6 @@ public class ErrorRateWatcher {
     @Value("${opspilot.watcher.metric-name:logback.events}") private String metricName;
     @Value("${opspilot.watcher.metric-tag:level:error}") private String metricTag;
     @Value("${opspilot.watcher.opspilot-url:http://localhost:8090}") private String opspilotUrl;
-
-    public ErrorRateWatcher(InstanceRepository instances) {
-        this.instances = instances;
-    }
 
     @Scheduled(fixedDelayString = "${opspilot.watcher.interval-ms:300000}",
             initialDelayString = "${opspilot.watcher.initial-delay-ms:20000}")

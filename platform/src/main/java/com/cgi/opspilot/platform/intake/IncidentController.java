@@ -1,5 +1,6 @@
 package com.cgi.opspilot.platform.intake;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -13,14 +14,11 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/incidents")
 public class IncidentController {
 
     private final IncidentRepository incidents;
-
-    public IncidentController(IncidentRepository incidents) {
-        this.incidents = incidents;
-    }
 
     @GetMapping
     public List<Incident> list(@RequestParam(required = false) String status,
