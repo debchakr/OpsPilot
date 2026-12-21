@@ -4,7 +4,8 @@
 
 The GitHub Actions workflow in `.github/workflows/ci.yml` runs on every push and pull request,
 daily at 04:23 UTC, and manually from the Actions tab. OWASP Dependency-Check first scans
-direct and transitive dependencies across all four modules, including test dependencies.
+direct and transitive dependencies across all four modules, excluding test-scoped dependencies.
+Test-scoped dependencies are not packaged with the applications; their vulnerabilities do not gate CI.
 Known vulnerabilities with CVSS scores of 7 or higher (high/critical), or scanner errors,
 fail CI and prevent the build-and-test job from starting. Outdated versions without known
 vulnerabilities do not fail this check. HTML and JSON reports are available as the
