@@ -21,6 +21,17 @@ jobs:
     timeout-minutes: 60
 
     steps:
+      - name: Require NVD key for Dependabot
+        if: ${{ github.actor == 'dependabot[bot]' }}
+        shell: bash
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: |
+          if [[ -z "$NVD_API_KEY" ]]; then
+            echo "::error::Missing Dependabot secret NVD_API_KEY. Add it under Settings > Secrets and variables > Dependabot. Actions secrets are not available to Dependabot-triggered workflows."
+            exit 1
+          fi
+
       - name: Check out repository
         uses: actions/checkout@v4
 
