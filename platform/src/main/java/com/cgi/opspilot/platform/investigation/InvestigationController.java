@@ -38,10 +38,10 @@ public class InvestigationController {
     @PostMapping("/investigate")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public Map<String, Object> investigate(@PathVariable UUID incidentId) {
-        incidents.find(incidentId).orElseThrow(
+        incidents.searchIncident(incidentId).orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Incident not found: " + incidentId));
         service.investigateAsync(incidentId);
         return Map.of("started", true, "incidentId", incidentId,
-                "next", "GET /api/incidents/" + incidentId + "/investigation");
+                "next", "GET //incidents/" + incidentId + "/investigation");
     }
 }

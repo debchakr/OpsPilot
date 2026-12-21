@@ -70,7 +70,7 @@ public class InvestigationService {
     }
 
     public void investigate(UUID incidentId) {
-        Incident incident = incidents.find(incidentId).orElse(null);
+        Incident incident = incidents.searchIncident(incidentId).orElse(null);
         if (incident == null) {
             log.warn("Investigation skipped: incident {} not found", incidentId);
             return;

@@ -26,11 +26,6 @@ public class EvidenceController {
     private final EnvironmentRepository environments;
     private final SplunkEvidenceClient splunk;
 
-    @GetMapping("/{incidentId}")
-    public List<Map<String, Object>> getEvidenceForIncidence(@PathVariable UUID incidentId) {
-        return repository.forIncident(incidentId);
-    }
-
     @GetMapping("/splunk-diagnose/{envId}")
     public Map<String, Object> diagnose(@PathVariable UUID envId) {
         EnvironmentEntity env = environments.findById(envId).orElseThrow(

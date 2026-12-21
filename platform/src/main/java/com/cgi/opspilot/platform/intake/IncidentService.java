@@ -30,7 +30,7 @@ public class IncidentService {
     @ApplicationModuleListener
     void on(AnomalyConfirmed a) {
         Instant from = a.at().minus(Duration.ofSeconds(Math.max(a.windowSeconds(), 60)));
-        Optional<Incident> active = incidents.findActive(a.applicationId(), a.type());
+        Optional<Incident> active = incidents.findOpenIncidents(a.applicationId(), a.type());
         if (active.isPresent()) {
             boolean wasRecovered = "RECOVERED".equals(active.get().status());
             incidents.touch(active.get().id(), a.reason());

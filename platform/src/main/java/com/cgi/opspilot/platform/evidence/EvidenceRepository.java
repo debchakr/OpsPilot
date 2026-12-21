@@ -23,11 +23,6 @@ class EvidenceRepository {
                 Timestamp.from(from), Timestamp.from(to));
     }
 
-    List<Map<String, Object>> forIncident(UUID incidentId) {
-        return jdbc.queryForList("SELECT id, incident_id, source, status, group_count, summary, window_from, "
-                + "window_to, collected_at FROM evidence_records WHERE incident_id = ? ORDER BY collected_at",
-                incidentId);
-    }
 
     int deleteOlderThan(int days) {
         return jdbc.update("DELETE FROM evidence_records WHERE collected_at < now() - make_interval(days => ?)", days);
