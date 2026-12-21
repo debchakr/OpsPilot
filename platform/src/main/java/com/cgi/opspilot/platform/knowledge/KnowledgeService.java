@@ -1,10 +1,10 @@
 package com.cgi.opspilot.platform.knowledge;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -13,6 +13,7 @@ import java.util.StringJoiner;
 import java.util.UUID;
 
 @Service
+@RequiredArgsConstructor
 public class KnowledgeService {
 
     private static final RowMapper<KnowledgeDocument> MAPPER = (rs, i) ->
@@ -24,14 +25,6 @@ public class KnowledgeService {
     private final EmbeddingClient embeddings;
     private final KnowledgeProperties config;
     private final TransactionTemplate tx;
-
-    public KnowledgeService(JdbcTemplate jdbc, EmbeddingClient embeddings, KnowledgeProperties config,
-                            PlatformTransactionManager transactionManager) {
-        this.jdbc = jdbc;
-        this.embeddings = embeddings;
-        this.config = config;
-        this.tx = new TransactionTemplate(transactionManager);
-    }
 
     public KnowledgeDocument ingest(UUID applicationId, String type, String title, String sourceUrl, String content) {
         List<String> chunks = TextChunker.chunk(content, config.getChunkSize());

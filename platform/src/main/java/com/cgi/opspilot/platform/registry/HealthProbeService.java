@@ -14,13 +14,13 @@ import java.util.Map;
 @Service
 public class HealthProbeService {
 
-    private final RestClient client;
+    private final RestClient client = createClient();
 
-    public HealthProbeService() {
+    private static RestClient createClient() {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(2000);
         factory.setReadTimeout(3000);
-        this.client = RestClient.builder().requestFactory(factory).build();
+        return RestClient.builder().requestFactory(factory).build();
     }
 
     public ProbeResult probe(EnvironmentEntity env) {
@@ -35,7 +35,7 @@ public class HealthProbeService {
             String raw = client.get().uri(url).retrieve().body(String.class);
             String status = "UP";
             if (raw != null && raw.trim().startsWith("{")) {
-                Map<?, ?> body = new com.fasterxml.jackson.databind.ObjectMapper().readValue(raw, Map.class);
+                Map<?, ?> body = new tools.jackson.databind.ObjectMapper().readValue(raw, Map.class);
                 status = String.valueOf(body.get("status"));
             }
             return new ProbeResult(url, status, elapsedMs(start), null);

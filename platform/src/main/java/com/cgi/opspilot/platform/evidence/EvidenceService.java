@@ -6,10 +6,10 @@ import com.cgi.opspilot.platform.registry.ApplicationEntity;
 import com.cgi.opspilot.platform.registry.ApplicationRepository;
 import com.cgi.opspilot.platform.registry.EnvironmentEntity;
 import com.cgi.opspilot.platform.registry.EnvironmentRepository;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.modulith.events.ApplicationModuleListener;
@@ -23,9 +23,11 @@ import java.util.List;
  * A failing source never fails the incident: the failure is recorded as evidence with status FAILED.
  */
 @Service
+@RequiredArgsConstructor
+@Slf4j
 public class EvidenceService {
 
-    private static final Logger log = LoggerFactory.getLogger(EvidenceService.class);
+    public static final String SPLUNK = "splunk";
 
     private final ApplicationRepository applications;
     private final EnvironmentRepository environments;
@@ -33,20 +35,8 @@ public class EvidenceService {
     private final EvidenceRepository repository;
     private final ObjectMapper mapper;
     private final ApplicationEventPublisher events;
+    @Value("${opspilot.retention-days:30}")
     private final int retentionDays;
-
-    public EvidenceService(ApplicationRepository applications, EnvironmentRepository environments,
-                           SplunkEvidenceClient splunk, EvidenceRepository repository, ObjectMapper mapper,
-                           ApplicationEventPublisher events,
-                           @Value("${opspilot.retention-days:30}") int retentionDays) {
-        this.applications = applications;
-        this.environments = environments;
-        this.splunk = splunk;
-        this.repository = repository;
-        this.mapper = mapper;
-        this.events = events;
-        this.retentionDays = retentionDays;
-    }
 
     @ApplicationModuleListener
     void on(IncidentOpened incident) {
@@ -57,16 +47,16 @@ public class EvidenceService {
             return;
         }
         if (!splunk.enabled()) {
-            record(incident, "splunk", "SKIPPED", List.of(), "Splunk is disabled (opspilot.splunk.enabled=false)");
+            record(incident, SPLUNK, "SKIPPED", List.of(), "Splunk is disabled (opspilot.splunk.enabled=false)");
             return;
         }
         try {
             List<ErrorGroup> groups = splunk.errorGroups(app, env, incident.windowFrom(), incident.windowTo());
-            record(incident, "splunk", "OK", groups, null);
+            record(incident, SPLUNK, "OK", groups, null);
             log.info("Incident {}: {} error group(s) stored from Splunk", incident.incidentId(), groups.size());
         } catch (Exception e) {
             log.warn("Incident {}: Splunk evidence failed: {}", incident.incidentId(), e.getMessage());
-            record(incident, "splunk", "FAILED", List.of(), e.getMessage());
+            record(incident, SPLUNK, "FAILED", List.of(), e.getMessage());
         }
     }
 
@@ -76,7 +66,7 @@ public class EvidenceService {
             summary = mapper.writeValueAsString(error == null
                     ? java.util.Map.of("groups", groups)
                     : java.util.Map.of("groups", groups, "error", error));
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             summary = "{}";
         }
         repository.insert(incident.incidentId(), source, status, groups.size(), summary,
