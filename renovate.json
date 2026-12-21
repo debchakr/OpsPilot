@@ -7,7 +7,7 @@
   },
   "automerge": false,
   "prConcurrentLimit": 5,
-  "prHourlyLimit": 2,
+  "prHourlyLimit": 5,
   "packageRules": [
     {
       "description": "Group non-major Maven dependency and plugin updates across modules.",
