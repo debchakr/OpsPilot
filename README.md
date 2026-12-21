@@ -27,7 +27,18 @@ The vulnerability scan needs internet access to vulnerability feeds. For faster 
 and fewer rate-limit failures, obtain a free [NVD API key](https://nvd.nist.gov/developers/request-an-api-key)
 and store it as the `NVD_API_KEY` Actions repository secret under Settings > Secrets and variables >
 Actions. Add the same secret under Dependabot secrets for Dependabot-triggered PR workflows.
-Without a key (including fork PRs, which cannot access repository secrets), downloads can
+These are separate secret stores; an Actions secret alone is not available to Dependabot.
+To provision the Dependabot secret using GitHub CLI, run the following command and paste
+the NVD key at its hidden prompt (the existing Actions secret cannot be read back):
+
+```sh
+gh secret set NVD_API_KEY --app dependabot --repo debchakr/OpsPilot
+```
+
+Dependabot-triggered scans fail immediately with a setup error if that secret is missing.
+After adding it, re-run the failed workflow. No entry in `dependabot.yml` is needed:
+GitHub automatically exposes Dependabot secrets through the workflow's `secrets` context.
+Other runs without a key (including fork PRs, which cannot access repository secrets) can
 be slow or rate-limited; scan errors fail CI rather than silently bypassing the check.
 CI caches the vulnerability database after successful runs and checks for updates on subsequent runs.
 
