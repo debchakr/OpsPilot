@@ -1,5 +1,5 @@
 # Multi-stage build: only Docker is needed, no local Maven/JDK required.
-FROM maven:3.10-eclipse-temurin-21@sha256:f730a52ec8fe6a7d1de467e7e06f5dc002691ef6c631ef6b7fb166f56b6e1ba2 AS build
+FROM maven:3-eclipse-temurin-27@sha256:d83a21e811015316979636601b39ad091a98b3dd544268e4ebb3521401daa6b4 AS build
 ARG MODULE
 WORKDIR /build
 COPY . .
