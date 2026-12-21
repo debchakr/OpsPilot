@@ -27,35 +27,28 @@ the changes and existing CI results before merging.
 
 To enable the workflow:
 
-1. Create a dedicated bot account's personal access token with access to this
-   repository. For a classic token, grant `repo` (or `public_repo` for a public
-   repository) and `workflow` scopes. For a fine-grained token, select this
-   repository and grant **Contents**, **Pull requests**, **Issues**, **Workflows**,
-   and **Commit statuses** read/write access, plus **Dependabot alerts** read access
-   (and organization **Members** read access if applicable).
+1. Create a fine-grained personal access token for an account with write access to
+   this repository. Set **Resource owner** to `debchakr` and **Repository access**
+   to **Only select repositories > OpsPilot**, with the repository permissions below.
 2. Add the token as the `RENOVATE_TOKEN` repository secret under
    **Settings > Secrets and variables > Actions**. Use a PAT rather than the
    workflow's `GITHUB_TOKEN` so dependency pull requests can trigger CI normally.
-   The workflow uses the token owner's GitHub login as the Renovate username and
-   `Renovate_Bot_OpsPilot` as the commit-author display name, with the token owner's
-   GitHub no-reply email. This does not create a separate GitHub account.
 3. Merge these files into the default branch, then run **Renovate** from the
    Actions tab or wait for its scheduled run. Enable repository Issues for the
-   Dependency Dashboard, which tracks updates and any configuration or lookup errors.
+   Dependency Dashboard, which tracks dependency updates.
 
-The workflow checks the token against the repository's GitHub GraphQL API before
-starting Renovate. If this check fails, use the API error shown in the step log to
-correct the token's repository selection and permissions, then update `RENOVATE_TOKEN`.
-For fine-grained tokens, select the repository's owner as the resource owner and
-ensure any required organization approval has completed. For classic tokens used
-with an SSO-protected organization, authorize the token for that organization.
-Changing the workflow's `permissions` does not grant access to this separate PAT.
+| Repository permission | Access |
+| --- | --- |
+| Contents | Read and write |
+| Pull requests | Read and write |
+| Issues | Read and write |
+| Workflows | Read and write |
+| Commit statuses | Read and write |
+| Dependabot alerts | Read-only |
+| Metadata | Read-only (automatically granted) |
 
-A `platform-unknown-error` during repository initialization means Renovate's
-initial GraphQL request failed; it is not a Docker image-pull failure. In particular,
-check **Dependabot alerts** read access and **Issues** read/write access for
-fine-grained tokens. Renovate debug logging is enabled to expose API errors that
-would otherwise be hidden at the default log level.
+For an organization-owned repository, also grant organization **Members**
+read-only access and obtain any required organization approval.
 
 Do not also enable the hosted Renovate app for this repository, as it would
 duplicate the self-hosted bot.
