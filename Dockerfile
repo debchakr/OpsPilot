@@ -5,7 +5,7 @@ WORKDIR /build
 COPY . .
 RUN mvn -q -B -pl ${MODULE} -am clean package -DskipTests
 
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:21-jre@sha256:29a28010cbba870b62ada5c495c258393aef8476c9ba886059de4901024bbd6b
 ARG MODULE
 COPY --from=build /build/${MODULE}/target/*.jar /app.jar
 ENTRYPOINT ["java", "-jar", "/app.jar"]

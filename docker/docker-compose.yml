@@ -2,7 +2,7 @@ name: opspilot
 
 services:
   postgres:
-    image: pgvector/pgvector:pg16
+    image: pgvector/pgvector:pg16@sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c2698b2575f3b0038a4c30
     environment:
       POSTGRES_DB: opspilot
       POSTGRES_USER: opspilot
@@ -12,7 +12,7 @@ services:
 
   # Local Splunk Enterprise (free trial licence). Needs roughly 4 GB RAM and 2-3 minutes to start.
   splunk:
-    image: splunk/splunk:latest
+    image: splunk/splunk:latest@sha256:45c8805dc17fbd910665cb99c804d2dedc95c644e72196190bb9f6a614809f25
     platform: linux/amd64
     environment:
       SPLUNK_START_ARGS: --accept-license
@@ -26,12 +26,12 @@ services:
       - ../logs:/opt/app-logs:ro   # the apps' log files; Splunk monitors this folder
 
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:latest@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
     volumes: ["./prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
     ports: ["9090:9090"]
 
   grafana:
-    image: grafana/grafana:latest
+    image: grafana/grafana:latest@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
     volumes: ["./grafana/provisioning:/etc/grafana/provisioning:ro"]
@@ -39,7 +39,7 @@ services:
     depends_on: [prometheus]
 
   ollama:
-    image: ollama/ollama:latest
+    image: ollama/ollama:latest@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
     ports: ["11434:11434"]
     volumes: ["ollama:/root/.ollama"]
 
