@@ -3,6 +3,7 @@ package com.cgi.opspilot.platform.registry;
 
 import com.cgi.opspilot.platform.registry.HealthProbeService.ProbeResult;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,20 +19,13 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/applications/{appId}/environments")
 public class EnvironmentController {
 
     private final ApplicationRepository applications;
     private final EnvironmentRepository environments;
     private final HealthProbeService probeService;
-
-    public EnvironmentController(ApplicationRepository applications,
-                                 EnvironmentRepository environments,
-                                 HealthProbeService probeService) {
-        this.applications = applications;
-        this.environments = environments;
-        this.probeService = probeService;
-    }
 
     @GetMapping
     public List<EnvironmentEntity> list(@PathVariable UUID appId) {

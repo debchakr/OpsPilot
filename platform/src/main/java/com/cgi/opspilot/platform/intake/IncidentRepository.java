@@ -1,5 +1,6 @@
 package com.cgi.opspilot.platform.intake;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
@@ -10,6 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
+@RequiredArgsConstructor
 public class IncidentRepository {
 
     private static final RowMapper<Incident> MAPPER = (rs, i) -> {
@@ -31,10 +33,6 @@ public class IncidentRepository {
     };
 
     private final JdbcTemplate jdbc;
-
-    public IncidentRepository(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
-    }
 
     public Incident insert(UUID applicationId, UUID environmentId, String source, String type, String summary) {
         UUID id = UUID.randomUUID();

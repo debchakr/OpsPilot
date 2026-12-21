@@ -1,7 +1,7 @@
 package com.cgi.opspilot.platform.registry;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -9,18 +9,13 @@ import org.springframework.stereotype.Component;
 
 /** Registers the two Step 1 sample apps (running locally on 8082 / 8083) when the registry is empty. */
 @Component
+@RequiredArgsConstructor
+@Slf4j
 @ConditionalOnProperty(name = "opspilot.seed-sample-data", havingValue = "true")
 public class SampleDataSeeder implements ApplicationRunner {
 
-    private static final Logger log = LoggerFactory.getLogger(SampleDataSeeder.class);
-
     private final ApplicationRepository applications;
     private final EnvironmentRepository environments;
-
-    public SampleDataSeeder(ApplicationRepository applications, EnvironmentRepository environments) {
-        this.applications = applications;
-        this.environments = environments;
-    }
 
     @Override
     public void run(ApplicationArguments args) {

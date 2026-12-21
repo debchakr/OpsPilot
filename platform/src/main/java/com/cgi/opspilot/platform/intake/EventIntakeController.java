@@ -6,8 +6,8 @@ import com.cgi.opspilot.platform.registry.ApplicationRepository;
 import com.cgi.opspilot.platform.registry.EnvironmentEntity;
 import com.cgi.opspilot.platform.registry.EnvironmentRepository;
 import jakarta.validation.Valid;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,21 +24,14 @@ import java.util.Map;
 
 /** Event Intake: accepts a reading, resolves the application, hands it on. It decides nothing. */
 @RestController
+@RequiredArgsConstructor
+@Slf4j
 @RequestMapping("/api/events")
 public class EventIntakeController {
-
-    private static final Logger log = LoggerFactory.getLogger(EventIntakeController.class);
 
     private final ApplicationRepository applications;
     private final EnvironmentRepository environments;
     private final ApplicationEventPublisher events;
-
-    public EventIntakeController(ApplicationRepository applications, EnvironmentRepository environments,
-                                 ApplicationEventPublisher events) {
-        this.applications = applications;
-        this.environments = environments;
-        this.events = events;
-    }
 
     @PostMapping("/spring-admin")
     @ResponseStatus(HttpStatus.ACCEPTED)

@@ -44,6 +44,10 @@ The workflow fails explicitly if the secret is missing. Do not also enable the
 hosted Renovate app for this repository, as it would duplicate the self-hosted bot.
 For token details, see the [Renovate GitHub authentication documentation](https://docs.renovatebot.com/modules/platform/github/#authentication).
 
+Spring services and components use Lombok for constructor injection (`@RequiredArgsConstructor`)
+and logging (`@Slf4j`). Maven configures annotation processing; enable it in your IDE as well.
+The root `lombok.config` preserves Spring `@Value` annotations on generated constructor parameters.
+
 > **Step 6 (current):** the `platform` module is now a Spring Modulith application following the agreed design.
 > Sections for Steps 3-5 further down describe the OLD flow (collector, `/api/alerts/*`, `/api/collection/*`); those
 > endpoints no longer exist. Read this section first.
