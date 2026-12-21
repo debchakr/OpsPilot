@@ -1,0 +1,8 @@
+# Profile "it": used by the integration tests (IntegrationTestBase). Merged over application.yml.
+# The datasource is NOT set here: IntegrationTestBase points it at the Testcontainers PostgreSQL.
+opspilot:
+  seed-sample-data: false     # tests create their own data; SampleDataSeederIT switches this on itself
+  splunk:
+    enabled: false            # never call out to Splunk
+  investigation:
+    enabled: false            # never call out to Ollama
