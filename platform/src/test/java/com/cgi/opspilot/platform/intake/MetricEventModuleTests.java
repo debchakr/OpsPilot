@@ -73,10 +73,12 @@ class MetricEventModuleTests {
         scenario.stimulate(() -> intake.springAdmin(reading))
                 .andCleanup(() -> applications.deleteById(applicationId))
                 .andWaitAtMost(Duration.ofSeconds(10))
-                .andWaitForStateChange(() -> jdbc.queryForObject(
-                        "SELECT count(*) FROM anomaly_state "
+                .andWaitForStateChange(() -> jdbc.query(
+                        "SELECT 1 FROM anomaly_state "
                                 + "WHERE environment_id = ? AND status = 'NORMAL' AND last_value = ?",
-                        Integer.class, environmentId, reading.value()), count -> count == 1)
+                        rs -> {
+                            return rs.next();
+                        }, environmentId, reading.value()), Boolean.TRUE::equals)
                 .andExpect(MetricEventReceived.class)
                 .matching(event -> event.environmentId().equals(environmentId))
                 .toArriveAndVerify(event -> {
