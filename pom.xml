@@ -19,24 +19,11 @@
 
   <properties>
     <java.version>25</java.version>
-
-    <spring-modulith.version>2.2.0</spring-modulith.version>
-    <spring-boot-admin.version>4.2.1</spring-boot-admin.version>
-    <!-- Override Boot-managed  -->
-    <jackson-bom.version>3.1.10</jackson-bom.version>
     <spring-modulith.version>2.2.0</spring-modulith.version>
     <spring-boot-admin.version>4.2.0</spring-boot-admin.version>
+    <!-- Override Boot-managed  -->
+    <jackson-bom.version>3.1.10</jackson-bom.version>
   </properties>
-  <dependencyManagement>
-    <dependencies>
-      <!-- Override Boot-managed  -->
-      <dependency>
-        <groupId>org.objenesis</groupId>
-        <artifactId>objenesis</artifactId>
-        <version>3.6</version>
-      </dependency>
-    </dependencies>
-  </dependencyManagement>
   <modules>
     <module>sample-apps/orders-service</module>
     <module>sample-apps/payments-service</module>
