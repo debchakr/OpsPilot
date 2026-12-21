@@ -1,0 +1,24 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "enabledManagers": ["maven", "dockerfile", "docker-compose", "github-actions"],
+  "dependencyDashboard": {
+    "enabled": true
+  },
+  "automerge": false,
+  "prConcurrentLimit": 10,
+  "prHourlyLimit": 10,
+  "packageRules": [
+    {
+      "description": "Group non-major Maven dependency and plugin updates across modules.",
+      "matchManagers": ["maven"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "Maven non-major dependencies"
+    },
+    {
+      "description": "Pin container images, including floating latest tags, to immutable digests.",
+      "matchManagers": ["dockerfile", "docker-compose"],
+      "pinDigests": true
+    }
+  ]
+}

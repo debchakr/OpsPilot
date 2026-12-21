@@ -2,8 +2,6 @@ package com.cgi.opspilot.platform.investigation;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.stereotype.Component;
-
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -11,18 +9,16 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 class OllamaLlmClient implements LlmClient {
 
     private final InvestigationProperties config;
     private final ObjectMapper mapper;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
-
-    OllamaLlmClient(InvestigationProperties config, ObjectMapper mapper) {
-        this.config = config;
-        this.mapper = mapper;
-    }
 
     @Override
     public String modelName() {

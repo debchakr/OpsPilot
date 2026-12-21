@@ -1,6 +1,7 @@
 package com.cgi.opspilot.platform.investigation;
 
 import com.cgi.opspilot.platform.intake.IncidentRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -15,16 +16,12 @@ import java.util.Map;
 import java.util.UUID;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/incidents/{incidentId}")
 public class InvestigationController {
 
     private final InvestigationService service;
     private final IncidentRepository incidents;
-
-    public InvestigationController(InvestigationService service, IncidentRepository incidents) {
-        this.service = service;
-        this.incidents = incidents;
-    }
 
     @GetMapping("/investigation")
     public InvestigationView latest(@PathVariable UUID incidentId) {

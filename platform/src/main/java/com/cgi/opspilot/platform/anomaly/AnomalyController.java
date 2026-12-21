@@ -1,5 +1,6 @@
 package com.cgi.opspilot.platform.anomaly;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -9,14 +10,11 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/anomalies")
 public class AnomalyController {
 
     private final JdbcTemplate jdbc;
-
-    public AnomalyController(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
-    }
 
     /** Current detection state of every environment: NORMAL or ANOMALY, last reading and last delta. */
     @GetMapping("/state")

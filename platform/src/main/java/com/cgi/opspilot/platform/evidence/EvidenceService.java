@@ -8,8 +8,8 @@ import com.cgi.opspilot.platform.registry.EnvironmentEntity;
 import com.cgi.opspilot.platform.registry.EnvironmentRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.modulith.events.ApplicationModuleListener;
@@ -23,9 +23,9 @@ import java.util.List;
  * A failing source never fails the incident: the failure is recorded as evidence with status FAILED.
  */
 @Service
+@RequiredArgsConstructor
+@Slf4j
 public class EvidenceService {
-
-    private static final Logger log = LoggerFactory.getLogger(EvidenceService.class);
 
     private final ApplicationRepository applications;
     private final EnvironmentRepository environments;
@@ -33,20 +33,8 @@ public class EvidenceService {
     private final EvidenceRepository repository;
     private final ObjectMapper mapper;
     private final ApplicationEventPublisher events;
+    @Value("${opspilot.retention-days:30}")
     private final int retentionDays;
-
-    public EvidenceService(ApplicationRepository applications, EnvironmentRepository environments,
-                           SplunkEvidenceClient splunk, EvidenceRepository repository, ObjectMapper mapper,
-                           ApplicationEventPublisher events,
-                           @Value("${opspilot.retention-days:30}") int retentionDays) {
-        this.applications = applications;
-        this.environments = environments;
-        this.splunk = splunk;
-        this.repository = repository;
-        this.mapper = mapper;
-        this.events = events;
-        this.retentionDays = retentionDays;
-    }
 
     @ApplicationModuleListener
     void on(IncidentOpened incident) {

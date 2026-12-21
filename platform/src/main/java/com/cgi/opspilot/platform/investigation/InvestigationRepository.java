@@ -2,23 +2,19 @@ package com.cgi.opspilot.platform.investigation;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
-
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
 
 @Repository
+@RequiredArgsConstructor
 class InvestigationRepository {
 
     private final JdbcTemplate jdbc;
     private final ObjectMapper mapper;
-
-    InvestigationRepository(JdbcTemplate jdbc, ObjectMapper mapper) {
-        this.jdbc = jdbc;
-        this.mapper = mapper;
-    }
 
     UUID insert(UUID incidentId, String status, String probableCause, String confidence, String analysisJson,
                 String model, int knowledgeHits, String error) {

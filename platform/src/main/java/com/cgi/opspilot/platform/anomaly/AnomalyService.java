@@ -5,8 +5,8 @@ import com.cgi.opspilot.platform.events.AnomalyConfirmed;
 import com.cgi.opspilot.platform.events.MetricEventReceived;
 import com.cgi.opspilot.platform.registry.EnvironmentEntity;
 import com.cgi.opspilot.platform.registry.EnvironmentRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.modulith.events.ApplicationModuleListener;
@@ -21,20 +21,15 @@ import java.util.Map;
  * the number of new errors since the previous reading is compared with the environment's threshold.
  */
 @Service
+@RequiredArgsConstructor
+@Slf4j
 public class AnomalyService {
 
-    private static final Logger log = LoggerFactory.getLogger(AnomalyService.class);
     public static final String TYPE = "ERROR_SPIKE";
 
     private final JdbcTemplate jdbc;
     private final EnvironmentRepository environments;
     private final ApplicationEventPublisher events;
-
-    public AnomalyService(JdbcTemplate jdbc, EnvironmentRepository environments, ApplicationEventPublisher events) {
-        this.jdbc = jdbc;
-        this.environments = environments;
-        this.events = events;
-    }
 
     @ApplicationModuleListener
     void on(MetricEventReceived m) {
