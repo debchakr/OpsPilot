@@ -18,17 +18,6 @@ import org.springframework.web.context.WebApplicationContext;
 
 /**
  * Base class for the platform's integration tests.
- *
- * <ul>
- *   <li>Boots the whole application against a real PostgreSQL. Flyway runs the real migrations, and
- *       {@code ddl-auto: validate} checks every entity against the migrated schema.</li>
- *   <li>The database comes from {@link TestcontainersConfiguration} (pgvector image, one container per test
- *       JVM, wired in with {@code @ServiceConnection}).</li>
- *   <li>Profile {@code it} ({@code src/test/resources/application-it.yml}) turns off sample data, Splunk and
- *       Ollama, so a test never reaches an external system.</li>
- *   <li>Every test starts with empty registry tables (everything hangs off {@code applications}).</li>
- * </ul>
- *
  * Tests named {@code *IT} are run by Maven Failsafe ({@code mvn verify}) and need a Docker daemon.
  */
 @SpringBootTest
