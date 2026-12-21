@@ -3,14 +3,6 @@
 ## Continuous integration
 
 The GitHub Actions workflow in `.github/workflows/ci.yml` runs on every push and pull request,
-<<<<<<< HEAD
-and can also be started manually from the Actions tab. It uses Java 25 and Maven to build
-all four modules and run the tests, including the platform's module-boundary checks.
-Test reports are available as the `test-reports` artifact for 7 days, including on failed runs.
-No external services or repository secrets are required for the current tests.
-
-To run the same checks locally, use JDK 25 and run from the repository root:
-=======
 daily at 04:23 UTC, and manually from the Actions tab. OWASP Dependency-Check first scans
 direct and transitive dependencies across all four modules, including test dependencies.
 Known vulnerabilities with CVSS scores of 7 or higher (high/critical), or scanner errors,
@@ -18,7 +10,7 @@ fail CI and prevent the build-and-test job from starting. Outdated versions with
 vulnerabilities do not fail this check. HTML and JSON reports are available as the
 `dependency-check-reports` artifact for 7 days when the scanner produces them.
 
-After the scan passes, CI uses Java 21 and Maven to build all four modules and run the tests,
+After the scan passes, CI uses Java 25 and Maven to build all four modules and run the tests,
 including the platform's module-boundary checks.
 Test reports are available as the `test-reports` artifact for 7 days, including on failed runs.
 No external services or repository secrets are required for the current tests.
@@ -27,7 +19,18 @@ The vulnerability scan needs internet access to vulnerability feeds. For faster 
 and fewer rate-limit failures, obtain a free [NVD API key](https://nvd.nist.gov/developers/request-an-api-key)
 and store it as the `NVD_API_KEY` Actions repository secret under Settings > Secrets and variables >
 Actions. Add the same secret under Dependabot secrets for Dependabot-triggered PR workflows.
-Without a key (including fork PRs, which cannot access repository secrets), downloads can
+These are separate secret stores; an Actions secret alone is not available to Dependabot.
+To provision the Dependabot secret using GitHub CLI, run the following command and paste
+the NVD key at its hidden prompt (the existing Actions secret cannot be read back):
+
+```sh
+gh secret set NVD_API_KEY --app dependabot --repo debchakr/OpsPilot
+```
+
+Dependabot-triggered scans fail immediately with a setup error if that secret is missing.
+After adding it, re-run the failed workflow. No entry in `dependabot.yml` is needed:
+GitHub automatically exposes Dependabot secrets through the workflow's `secrets` context.
+Other runs without a key (including fork PRs, which cannot access repository secrets) can
 be slow or rate-limited; scan errors fail CI rather than silently bypassing the check.
 CI caches the vulnerability database after successful runs and checks for updates on subsequent runs.
 
@@ -41,9 +44,8 @@ To block merging, add **Dependency vulnerability scan** and **Build and test** a
 status checks in the default branch's ruleset or branch protection, restricting bypasses
 as appropriate. Workflow files alone do not configure branch protection.
 
-To run the same checks locally, use JDK 21 and run from the repository root
+To run the same checks locally, use JDK 25 and run from the repository root
 (optionally export `NVD_API_KEY` first):
->>>>>>> main
 
 ```sh
 mvn --batch-mode --no-transfer-progress dependency-check:aggregate
