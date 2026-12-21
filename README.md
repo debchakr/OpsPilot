@@ -22,26 +22,36 @@ repository, using `renovate.json` to update Maven dependencies and plugins acros
 all modules, Dockerfile and Compose images, and GitHub Actions. Non-major Maven
 updates are grouped; major updates remain separate. Container images are pinned
 to digests, including images using `latest`. Renovate opens at most five concurrent
-pull requests and two new pull requests per hour. Automerging is disabled; review
+pull requests and five new pull requests per hour. Automerging is disabled; review
 the changes and existing CI results before merging.
 
 To enable the workflow:
 
-1. Create a dedicated bot account's personal access token with access to this
-   repository. For a classic token, grant `repo` (or `public_repo` for a public
-   repository) and `workflow` scopes. For a fine-grained token, select this
-   repository and grant **Contents**, **Pull requests**, **Issues**, **Workflows**,
-   and **Commit statuses** read/write access, plus **Dependabot alerts** read access
-   (and organization **Members** read access if applicable).
+1. Create a fine-grained personal access token for an account with write access to
+   this repository. Set **Resource owner** to `debchakr` and **Repository access**
+   to **Only select repositories > OpsPilot**, with the repository permissions below.
 2. Add the token as the `RENOVATE_TOKEN` repository secret under
    **Settings > Secrets and variables > Actions**. Use a PAT rather than the
    workflow's `GITHUB_TOKEN` so dependency pull requests can trigger CI normally.
 3. Merge these files into the default branch, then run **Renovate** from the
    Actions tab or wait for its scheduled run. Enable repository Issues for the
-   Dependency Dashboard, which tracks updates and any configuration or lookup errors.
+   Dependency Dashboard, which tracks dependency updates.
 
-The workflow fails explicitly if the secret is missing. Do not also enable the
-hosted Renovate app for this repository, as it would duplicate the self-hosted bot.
+| Repository permission | Access |
+| --- | --- |
+| Contents | Read and write |
+| Pull requests | Read and write |
+| Issues | Read and write |
+| Workflows | Read and write |
+| Commit statuses | Read and write |
+| Dependabot alerts | Read-only |
+| Metadata | Read-only (automatically granted) |
+
+For an organization-owned repository, also grant organization **Members**
+read-only access and obtain any required organization approval.
+
+Do not also enable the hosted Renovate app for this repository, as it would
+duplicate the self-hosted bot.
 For token details, see the [Renovate GitHub authentication documentation](https://docs.renovatebot.com/modules/platform/github/#authentication).
 
 Spring services and components use Lombok for constructor injection (`@RequiredArgsConstructor`)
