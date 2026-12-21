@@ -21,8 +21,8 @@ The self-hosted Renovate workflow in `.github/workflows/renovate.yml` runs daily
 repository, using `renovate.json` to update Maven dependencies and plugins across
 all modules, Dockerfile and Compose images, and GitHub Actions. Non-major Maven
 updates are grouped; major updates remain separate. Container images are pinned
-to digests, including images using `latest`. Renovate opens at most five concurrent
-pull requests and five new pull requests per hour. Automerging is disabled; review
+to digests, including images using `latest`. Renovate opens at most 10 concurrent
+pull requests and 10 new pull requests per hour. Automerging is disabled; review
 the changes and existing CI results before merging.
 
 To enable the workflow:
