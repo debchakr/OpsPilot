@@ -3,14 +3,49 @@
 ## Continuous integration
 
 The GitHub Actions workflow in `.github/workflows/ci.yml` runs on every push and pull request,
+<<<<<<< HEAD
 and can also be started manually from the Actions tab. It uses Java 25 and Maven to build
 all four modules and run the tests, including the platform's module-boundary checks.
 Test reports are available as the `test-reports` artifact for 7 days, including on failed runs.
 No external services or repository secrets are required for the current tests.
 
 To run the same checks locally, use JDK 25 and run from the repository root:
+=======
+daily at 04:23 UTC, and manually from the Actions tab. OWASP Dependency-Check first scans
+direct and transitive dependencies across all four modules, including test dependencies.
+Known vulnerabilities with CVSS scores of 7 or higher (high/critical), or scanner errors,
+fail CI and prevent the build-and-test job from starting. Outdated versions without known
+vulnerabilities do not fail this check. HTML and JSON reports are available as the
+`dependency-check-reports` artifact for 7 days when the scanner produces them.
+
+After the scan passes, CI uses Java 21 and Maven to build all four modules and run the tests,
+including the platform's module-boundary checks.
+Test reports are available as the `test-reports` artifact for 7 days, including on failed runs.
+No external services or repository secrets are required for the current tests.
+
+The vulnerability scan needs internet access to vulnerability feeds. For faster NVD updates
+and fewer rate-limit failures, obtain a free [NVD API key](https://nvd.nist.gov/developers/request-an-api-key)
+and store it as the `NVD_API_KEY` Actions repository secret under Settings > Secrets and variables >
+Actions. Add the same secret under Dependabot secrets for Dependabot-triggered PR workflows.
+Without a key (including fork PRs, which cannot access repository secrets), downloads can
+be slow or rate-limited; scan errors fail CI rather than silently bypassing the check.
+CI caches the vulnerability database after successful runs and checks for updates on subsequent runs.
+
+Dependabot configuration in `.github/dependabot.yml` opens weekly version-update PRs for
+all Maven modules and GitHub Actions. Also enable **Dependency graph**, **Dependabot alerts**,
+and **Dependabot security updates** under the repository's security settings for automatic
+security-fix PRs. These settings are separate from the configuration file.
+
+To block merging, add **Dependency vulnerability scan** and **Build and test** as required
+status checks in the default branch's ruleset or branch protection, restricting bypasses
+as appropriate. Workflow files alone do not configure branch protection.
+
+To run the same checks locally, use JDK 21 and run from the repository root
+(optionally export `NVD_API_KEY` first):
+>>>>>>> main
 
 ```sh
+mvn --batch-mode --no-transfer-progress dependency-check:aggregate
 mvn --batch-mode --no-transfer-progress clean verify
 ```
 
@@ -21,27 +56,37 @@ The self-hosted Renovate workflow in `.github/workflows/renovate.yml` runs daily
 repository, using `renovate.json` to update Maven dependencies and plugins across
 all modules, Dockerfile and Compose images, and GitHub Actions. Non-major Maven
 updates are grouped; major updates remain separate. Container images are pinned
-to digests, including images using `latest`. Renovate opens at most five concurrent
-pull requests and two new pull requests per hour. Automerging is disabled; review
+to digests, including images using `latest`. Renovate opens at most 10 concurrent
+pull requests and 10 new pull requests per hour. Automerging is disabled; review
 the changes and existing CI results before merging.
 
 To enable the workflow:
 
-1. Create a dedicated bot account's personal access token with access to this
-   repository. For a classic token, grant `repo` (or `public_repo` for a public
-   repository) and `workflow` scopes. For a fine-grained token, select this
-   repository and grant **Contents**, **Pull requests**, **Issues**, **Workflows**,
-   and **Commit statuses** read/write access, plus **Dependabot alerts** read access
-   (and organization **Members** read access if applicable).
+1. Create a fine-grained personal access token for an account with write access to
+   this repository. Set **Resource owner** to `debchakr` and **Repository access**
+   to **Only select repositories > OpsPilot**, with the repository permissions below.
 2. Add the token as the `RENOVATE_TOKEN` repository secret under
    **Settings > Secrets and variables > Actions**. Use a PAT rather than the
    workflow's `GITHUB_TOKEN` so dependency pull requests can trigger CI normally.
 3. Merge these files into the default branch, then run **Renovate** from the
    Actions tab or wait for its scheduled run. Enable repository Issues for the
-   Dependency Dashboard, which tracks updates and any configuration or lookup errors.
+   Dependency Dashboard, which tracks dependency updates.
 
-The workflow fails explicitly if the secret is missing. Do not also enable the
-hosted Renovate app for this repository, as it would duplicate the self-hosted bot.
+| Repository permission | Access |
+| --- | --- |
+| Contents | Read and write |
+| Pull requests | Read and write |
+| Issues | Read and write |
+| Workflows | Read and write |
+| Commit statuses | Read and write |
+| Dependabot alerts | Read-only |
+| Metadata | Read-only (automatically granted) |
+
+For an organization-owned repository, also grant organization **Members**
+read-only access and obtain any required organization approval.
+
+Do not also enable the hosted Renovate app for this repository, as it would
+duplicate the self-hosted bot.
 For token details, see the [Renovate GitHub authentication documentation](https://docs.renovatebot.com/modules/platform/github/#authentication).
 
 Spring services and components use Lombok for constructor injection (`@RequiredArgsConstructor`)
