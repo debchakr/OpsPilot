@@ -2,10 +2,11 @@ package com.cgi.opspilot.platform.evidence;
 
 import com.cgi.opspilot.platform.registry.ApplicationEntity;
 import com.cgi.opspilot.platform.registry.EnvironmentEntity;
+import jakarta.annotation.PostConstruct;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import javax.net.ssl.SSLContext;
@@ -35,19 +36,17 @@ import java.util.Map;
  * ({@code POST /services/search/jobs/export}, port 8089). Read only.
  */
 @Component
+@RequiredArgsConstructor
+@Slf4j
 public class SplunkEvidenceClient {
-
-    private static final Logger log = LoggerFactory.getLogger(SplunkEvidenceClient.class);
 
     private final SplunkProperties config;
     private final ObjectMapper mapper;
     private final SensitiveDataMasker masker;
-    private final HttpClient http;
+    private HttpClient http;
 
-    public SplunkEvidenceClient(SplunkProperties config, ObjectMapper mapper, SensitiveDataMasker masker) {
-        this.config = config;
-        this.mapper = mapper;
-        this.masker = masker;
+    @PostConstruct
+    void initializeClient() {
         this.http = buildClient(config.isInsecureTls());
         if (config.isInsecureTls()) {
             log.warn("Splunk TLS verification is DISABLED (opspilot.splunk.insecure-tls). Local development only.");

@@ -14,6 +14,40 @@ To run the same checks locally, use JDK 25 and run from the repository root:
 mvn --batch-mode --no-transfer-progress clean verify
 ```
 
+## Dependency updates
+
+The self-hosted Renovate workflow in `.github/workflows/renovate.yml` runs daily at
+03:00 CET (02:00 UTC; 04:00 CEST in summer) and can be started manually from the Actions tab. It scans only this
+repository, using `renovate.json` to update Maven dependencies and plugins across
+all modules, Dockerfile and Compose images, and GitHub Actions. Non-major Maven
+updates are grouped; major updates remain separate. Container images are pinned
+to digests, including images using `latest`. Renovate opens at most five concurrent
+pull requests and two new pull requests per hour. Automerging is disabled; review
+the changes and existing CI results before merging.
+
+To enable the workflow:
+
+1. Create a dedicated bot account's personal access token with access to this
+   repository. For a classic token, grant `repo` (or `public_repo` for a public
+   repository) and `workflow` scopes. For a fine-grained token, select this
+   repository and grant **Contents**, **Pull requests**, **Issues**, **Workflows**,
+   and **Commit statuses** read/write access, plus **Dependabot alerts** read access
+   (and organization **Members** read access if applicable).
+2. Add the token as the `RENOVATE_TOKEN` repository secret under
+   **Settings > Secrets and variables > Actions**. Use a PAT rather than the
+   workflow's `GITHUB_TOKEN` so dependency pull requests can trigger CI normally.
+3. Merge these files into the default branch, then run **Renovate** from the
+   Actions tab or wait for its scheduled run. Enable repository Issues for the
+   Dependency Dashboard, which tracks updates and any configuration or lookup errors.
+
+The workflow fails explicitly if the secret is missing. Do not also enable the
+hosted Renovate app for this repository, as it would duplicate the self-hosted bot.
+For token details, see the [Renovate GitHub authentication documentation](https://docs.renovatebot.com/modules/platform/github/#authentication).
+
+Spring services and components use Lombok for constructor injection (`@RequiredArgsConstructor`)
+and logging (`@Slf4j`). Maven configures annotation processing; enable it in your IDE as well.
+The root `lombok.config` preserves Spring `@Value` annotations on generated constructor parameters.
+
 > **Step 6 (current):** the `platform` module is now a Spring Modulith application following the agreed design.
 > Sections for Steps 3-5 further down describe the OLD flow (collector, `/api/alerts/*`, `/api/collection/*`); those
 > endpoints no longer exist. Read this section first.

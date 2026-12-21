@@ -2,6 +2,7 @@ package com.cgi.opspilot.platform.registry;
 
 import com.cgi.opspilot.platform.events.ApplicationRegistered;
 import com.cgi.opspilot.platform.events.ApplicationUpdated;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -15,20 +16,13 @@ import java.util.Set;
 import java.util.UUID;
 
 @Service
+@RequiredArgsConstructor
 public class RegistrationService {
 
     private final ApplicationRepository applications;
     private final EnvironmentRepository environments;
     private final HealthProbeService probe;
     private final ApplicationEventPublisher events;
-
-    public RegistrationService(ApplicationRepository applications, EnvironmentRepository environments,
-                               HealthProbeService probe, ApplicationEventPublisher events) {
-        this.applications = applications;
-        this.environments = environments;
-        this.probe = probe;
-        this.events = events;
-    }
 
     @Transactional
     public RegistrationView register(RegistrationRequest r) {

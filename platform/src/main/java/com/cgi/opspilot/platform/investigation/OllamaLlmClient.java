@@ -11,18 +11,15 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 @Component
+@RequiredArgsConstructor
 class OllamaLlmClient implements LlmClient {
 
     private final InvestigationProperties config;
     private final ObjectMapper mapper;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
-
-    OllamaLlmClient(InvestigationProperties config, ObjectMapper mapper) {
-        this.config = config;
-        this.mapper = mapper;
-    }
 
     @Override
     public String modelName() {

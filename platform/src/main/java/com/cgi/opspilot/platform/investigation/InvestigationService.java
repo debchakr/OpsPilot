@@ -10,10 +10,10 @@ import com.cgi.opspilot.platform.registry.ApplicationEntity;
 import com.cgi.opspilot.platform.registry.ApplicationRepository;
 import com.cgi.opspilot.platform.registry.EnvironmentEntity;
 import com.cgi.opspilot.platform.registry.EnvironmentRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.scheduling.annotation.Async;
@@ -25,9 +25,9 @@ import java.util.Map;
 import java.util.UUID;
 
 @Service
+@RequiredArgsConstructor
+@Slf4j
 public class InvestigationService {
-
-    private static final Logger log = LoggerFactory.getLogger(InvestigationService.class);
 
     static final String SYSTEM_PROMPT = """
             You are an SRE assistant helping an on-call engineer at a bank to understand one production incident.
@@ -55,21 +55,6 @@ public class InvestigationService {
     private final LlmClient llm;
     private final ObjectMapper mapper;
     private final ApplicationEventPublisher events;
-
-    public InvestigationService(InvestigationProperties config, InvestigationRepository repository,
-                                IncidentRepository incidents, ApplicationRepository applications,
-                                EnvironmentRepository environments, KnowledgeService knowledge, LlmClient llm,
-                                ObjectMapper mapper, ApplicationEventPublisher events) {
-        this.config = config;
-        this.repository = repository;
-        this.incidents = incidents;
-        this.applications = applications;
-        this.environments = environments;
-        this.knowledge = knowledge;
-        this.llm = llm;
-        this.mapper = mapper;
-        this.events = events;
-    }
 
     @ApplicationModuleListener
     void on(EvidenceCollected e) {

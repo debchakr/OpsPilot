@@ -12,18 +12,16 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 class OllamaEmbeddingClient implements EmbeddingClient {
 
     private final KnowledgeProperties config;
     private final ObjectMapper mapper;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
-
-    OllamaEmbeddingClient(KnowledgeProperties config, ObjectMapper mapper) {
-        this.config = config;
-        this.mapper = mapper;
-    }
 
     @Override
     public List<float[]> embed(List<String> texts) {
