@@ -15,7 +15,7 @@ import java.util.UUID;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/incidents")
+@RequestMapping("/incidents")
 public class IncidentController {
 
     private final IncidentRepository incidents;

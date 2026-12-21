@@ -18,7 +18,7 @@ import java.util.UUID;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api")
+@RequestMapping("/evidence")
 public class EvidenceController {
 
     private final EvidenceRepository repository;
@@ -26,13 +26,12 @@ public class EvidenceController {
     private final EnvironmentRepository environments;
     private final SplunkEvidenceClient splunk;
 
-    @GetMapping("/incidents/{incidentId}/evidence")
-    public List<Map<String, Object>> evidence(@PathVariable UUID incidentId) {
+    @GetMapping("/{incidentId}")
+    public List<Map<String, Object>> getEvidenceForIncidence(@PathVariable UUID incidentId) {
         return repository.forIncident(incidentId);
     }
 
-    /** Troubleshooting: shows the SPL sent to Splunk for this environment and what came back. */
-    @GetMapping("/evidence/splunk-diagnose/{envId}")
+    @GetMapping("/splunk-diagnose/{envId}")
     public Map<String, Object> diagnose(@PathVariable UUID envId) {
         EnvironmentEntity env = environments.findById(envId).orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Environment not found: " + envId));

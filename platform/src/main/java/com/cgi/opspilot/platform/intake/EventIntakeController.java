@@ -26,7 +26,7 @@ import java.util.Map;
 @RestController
 @RequiredArgsConstructor
 @Slf4j
-@RequestMapping("/api/events")
+@RequestMapping("/events")
 public class EventIntakeController {
 
     private final ApplicationRepository applications;

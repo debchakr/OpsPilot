@@ -50,7 +50,7 @@ Content-Type: application/json
 {"application": "orders-service", "metric": "logback.events", "value": 40, "timestamp": "2026-01-01T10:05:00Z"}
 
 ### 6. Detection state, incidents, evidence
-GET http://localhost:8090/api/anomalies/state
+GET http://localhost:8090/api/anomalies/fetch-state
 
 ###
 GET http://localhost:8090/api/incidents?status=OPEN
@@ -59,7 +59,7 @@ GET http://localhost:8090/api/incidents?status=OPEN
 GET http://localhost:8090/api/incidents/{{incidentId}}
 
 ###
-GET http://localhost:8090/api/incidents/{{incidentId}}/evidence
+GET http://localhost:8090/api/evidence/{{incidentId}}
 
 ### 7. Splunk troubleshooting for one environment
 GET http://localhost:8090/api/evidence/splunk-diagnose/{{envId}}
