@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,6 +20,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/knowledge")
 public class KnowledgeController {
 
@@ -34,10 +36,6 @@ public class KnowledgeController {
     }
 
     private final KnowledgeService service;
-
-    public KnowledgeController(KnowledgeService service) {
-        this.service = service;
-    }
 
     @PostMapping("/documents")
     @ResponseStatus(HttpStatus.CREATED)

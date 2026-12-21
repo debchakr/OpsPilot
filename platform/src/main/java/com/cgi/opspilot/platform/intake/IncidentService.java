@@ -3,8 +3,8 @@ package com.cgi.opspilot.platform.intake;
 import com.cgi.opspilot.platform.events.AnomalyCleared;
 import com.cgi.opspilot.platform.events.AnomalyConfirmed;
 import com.cgi.opspilot.platform.events.IncidentOpened;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Service;
@@ -18,18 +18,14 @@ import java.util.Optional;
  * anomaly clears. Opening an incident is what starts evidence collection.
  */
 @Service
+@RequiredArgsConstructor
+@Slf4j
 public class IncidentService {
 
-    private static final Logger log = LoggerFactory.getLogger(IncidentService.class);
     static final String TYPE = "ERROR_SPIKE";
 
     private final IncidentRepository incidents;
     private final ApplicationEventPublisher events;
-
-    public IncidentService(IncidentRepository incidents, ApplicationEventPublisher events) {
-        this.incidents = incidents;
-        this.events = events;
-    }
 
     @ApplicationModuleListener
     void on(AnomalyConfirmed a) {

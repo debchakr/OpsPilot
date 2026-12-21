@@ -1,5 +1,7 @@
 package com.cgi.opspilot.platform.evidence;
 
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -10,13 +12,10 @@ import java.util.Map;
 import java.util.UUID;
 
 @Repository
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class EvidenceRepository {
 
     private final JdbcTemplate jdbc;
-
-    EvidenceRepository(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
-    }
 
     void insert(UUID incidentId, String source, String status, int groups, String summary,
                 Instant from, Instant to) {

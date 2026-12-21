@@ -2,6 +2,7 @@ package com.cgi.opspilot.platform.registry;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Pattern;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,15 +19,12 @@ import java.util.UUID;
 
 /** The self-registration endpoints used by the front end. */
 @RestController
+@RequiredArgsConstructor
 @Validated
 @RequestMapping("/api")
 public class RegistrationController {
 
     private final RegistrationService service;
-
-    public RegistrationController(RegistrationService service) {
-        this.service = service;
-    }
 
     @PostMapping("/registrations")
     @ResponseStatus(HttpStatus.CREATED)

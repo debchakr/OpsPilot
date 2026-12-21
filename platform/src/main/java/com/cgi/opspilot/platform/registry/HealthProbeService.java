@@ -14,13 +14,13 @@ import java.util.Map;
 @Service
 public class HealthProbeService {
 
-    private final RestClient client;
+    private final RestClient client = createClient();
 
-    public HealthProbeService() {
+    private static RestClient createClient() {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(2000);
         factory.setReadTimeout(3000);
-        this.client = RestClient.builder().requestFactory(factory).build();
+        return RestClient.builder().requestFactory(factory).build();
     }
 
     public ProbeResult probe(EnvironmentEntity env) {
