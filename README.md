@@ -3,14 +3,12 @@
 ## Continuous integration
 
 The GitHub Actions workflow in `.github/workflows/ci.yml` runs on every push and pull request,
-<<<<<<< HEAD
 and can also be started manually from the Actions tab. It uses Java 25 and Maven to build
 all four modules and run the tests, including the platform's module-boundary checks.
 Test reports are available as the `test-reports` artifact for 7 days, including on failed runs.
 No external services or repository secrets are required for the current tests.
 
 To run the same checks locally, use JDK 25 and run from the repository root:
-=======
 daily at 04:23 UTC, and manually from the Actions tab. OWASP Dependency-Check first scans
 direct and transitive dependencies across all four modules, including test dependencies.
 Known vulnerabilities with CVSS scores of 7 or higher (high/critical), or scanner errors,
@@ -27,12 +25,24 @@ The vulnerability scan needs internet access to vulnerability feeds. For faster 
 and fewer rate-limit failures, obtain a free [NVD API key](https://nvd.nist.gov/developers/request-an-api-key)
 and store it as the `NVD_API_KEY` Actions repository secret under Settings > Secrets and variables >
 Actions. Add the same secret under Dependabot secrets for Dependabot-triggered PR workflows.
-Without a key (including fork PRs, which cannot access repository secrets), downloads can
+These are separate secret stores; an Actions secret alone is not available to Dependabot.
+To provision the Dependabot secret using GitHub CLI, run the following command and paste
+the NVD key at its hidden prompt (the existing Actions secret cannot be read back):
+
+```sh
+gh secret set NVD_API_KEY --app dependabot --repo debchakr/OpsPilot
+```
+
+Dependabot-triggered scans fail immediately with a setup error if that secret is missing.
+After adding it, re-run the failed workflow. No entry in `dependabot.yml` is needed:
+GitHub automatically exposes Dependabot secrets through the workflow's `secrets` context.
+Other runs without a key (including fork PRs, which cannot access repository secrets) can
 be slow or rate-limited; scan errors fail CI rather than silently bypassing the check.
 CI caches the vulnerability database after successful runs and checks for updates on subsequent runs.
 
-Dependabot configuration in `.github/dependabot.yml` opens weekly version-update PRs for
-all Maven modules and GitHub Actions. Also enable **Dependency graph**, **Dependabot alerts**,
+Dependabot configuration in `.github/dependabot.yml` opens weekly version-update PRs
+for all Maven modules, GitHub Actions, Dockerfile images, and Docker Compose images.
+Enable **Dependency graph**, **Dependabot alerts**,
 and **Dependabot security updates** under the repository's security settings for automatic
 security-fix PRs. These settings are separate from the configuration file.
 
@@ -42,7 +52,6 @@ as appropriate. Workflow files alone do not configure branch protection.
 
 To run the same checks locally, use JDK 21 and run from the repository root
 (optionally export `NVD_API_KEY` first):
->>>>>>> main
 
 ```sh
 mvn --batch-mode --no-transfer-progress dependency-check:aggregate
@@ -51,43 +60,20 @@ mvn --batch-mode --no-transfer-progress clean verify
 
 ## Dependency updates
 
-The self-hosted Renovate workflow in `.github/workflows/renovate.yml` runs daily at
-03:00 CET (02:00 UTC; 04:00 CEST in summer) and can be started manually from the Actions tab. It scans only this
-repository, using `renovate.json` to update Maven dependencies and plugins across
-all modules, Dockerfile and Compose images, and GitHub Actions. Non-major Maven
-updates are grouped; major updates remain separate. Container images are pinned
-to digests, including images using `latest`. Renovate opens at most 10 concurrent
-pull requests and 10 new pull requests per hour. Automerging is disabled; review
-the changes and existing CI results before merging.
+Dependabot is the sole dependency-update bot, configured in `.github/dependabot.yml`.
+It checks weekly for Maven dependency and plugin updates across all modules,
+GitHub Actions updates, root Dockerfile image updates, and image updates in
+`docker/docker-compose.yml`. Non-major Maven updates are grouped across modules;
+major updates remain separate. Maven allows up to 10 open version-update PRs;
+the other ecosystems use the default limit of 5 each.
 
-To enable the workflow:
+Dependabot runs as a GitHub-managed service; no custom workflow or personal access
+token is required for these public dependencies. Review changes and CI results
+before merging.
 
-1. Create a fine-grained personal access token for an account with write access to
-   this repository. Set **Resource owner** to `debchakr` and **Repository access**
-   to **Only select repositories > OpsPilot**, with the repository permissions below.
-2. Add the token as the `RENOVATE_TOKEN` repository secret under
-   **Settings > Secrets and variables > Actions**. Use a PAT rather than the
-   workflow's `GITHUB_TOKEN` so dependency pull requests can trigger CI normally.
-3. Merge these files into the default branch, then run **Renovate** from the
-   Actions tab or wait for its scheduled run. Enable repository Issues for the
-   Dependency Dashboard, which tracks dependency updates.
-
-| Repository permission | Access |
-| --- | --- |
-| Contents | Read and write |
-| Pull requests | Read and write |
-| Issues | Read and write |
-| Workflows | Read and write |
-| Commit statuses | Read and write |
-| Dependabot alerts | Read-only |
-| Metadata | Read-only (automatically granted) |
-
-For an organization-owned repository, also grant organization **Members**
-read-only access and obtain any required organization approval.
-
-Do not also enable the hosted Renovate app for this repository, as it would
-duplicate the self-hosted bot.
-For token details, see the [Renovate GitHub authentication documentation](https://docs.renovatebot.com/modules/platform/github/#authentication).
+Existing container digest pins can be updated, but unpinned images are not
+automatically pinned to digests. Images using `latest` remain floating unless
+explicitly pinned to a version or digest.
 
 Spring services and components use Lombok for constructor injection (`@RequiredArgsConstructor`)
 and logging (`@Slf4j`). Maven configures annotation processing; enable it in your IDE as well.
