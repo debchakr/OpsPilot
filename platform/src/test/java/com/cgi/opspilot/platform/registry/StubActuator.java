@@ -7,7 +7,6 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
-import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -40,12 +39,10 @@ final class StubActuator implements AutoCloseable {
         return stub;
     }
 
-    /** Actuator answering {@code {"status":"UP"}} on /actuator/health. */
     static StubActuator healthy() throws IOException {
         return start().reply("/actuator/health", 200, JSON, "{\"status\":\"UP\"}");
     }
 
-    /** Actuator answering 503 {@code {"status":"DOWN"}} on /actuator/health, like Spring Boot does. */
     static StubActuator down() throws IOException {
         return start().reply("/actuator/health", 503, JSON, "{\"status\":\"DOWN\"}");
     }
@@ -57,13 +54,6 @@ final class StubActuator implements AutoCloseable {
 
     String baseUrl() {
         return "http://127.0.0.1:" + server.getAddress().getPort();
-    }
-
-    /** A base URL nothing listens on: connecting is refused straight away. */
-    static String unusedUrl() throws IOException {
-        try (ServerSocket socket = new ServerSocket(0, 0, InetAddress.getByName("127.0.0.1"))) {
-            return "http://127.0.0.1:" + socket.getLocalPort();
-        }
     }
 
     private void handle(HttpExchange exchange) throws IOException {
