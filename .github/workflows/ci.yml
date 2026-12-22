@@ -43,7 +43,7 @@ jobs:
           cache: maven
 
       - name: Cache vulnerability database
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/dependency-check-data
           key: ${{ runner.os }}-dependency-check-${{ hashFiles('pom.xml') }}-${{ github.run_id }}-${{ github.run_attempt }}
