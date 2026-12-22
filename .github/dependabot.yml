@@ -3,8 +3,6 @@ updates:
   - package-ecosystem: maven
     directories:
       - /
-      - /sample-apps/orders-service
-      - /sample-apps/payments-service
       - /spring-boot-admin
       - /platform
     schedule:
