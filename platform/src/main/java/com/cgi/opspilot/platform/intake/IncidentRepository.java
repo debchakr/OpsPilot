@@ -93,7 +93,7 @@ public class IncidentRepository {
         id);
   }
 
-  public int markRecovered(UUID applicationId, String type) {
+  public int updateIncidentRecovered(UUID applicationId, String type) {
     return jdbc.update(
         "UPDATE incidents SET status = 'RECOVERED', recovered_at = now() "
             + "WHERE application_id = ? AND type = ? AND status = 'OPEN'",
@@ -101,7 +101,7 @@ public class IncidentRepository {
         type);
   }
 
-  public boolean closeIncident(UUID id) {
+  public boolean updateIncidentClose(UUID id) {
     return jdbc.update(
             "UPDATE incidents SET status = 'CLOSED', closed_at = now() "
                 + "WHERE id = ? AND status <> 'CLOSED'",

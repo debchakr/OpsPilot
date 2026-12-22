@@ -34,7 +34,7 @@ public class IncidentController {
 
   @PutMapping("/{incidentId}")
   public Incident closeIncident(@PathVariable UUID incidentId) {
-    if (!incidentRepository.closeIncident(incidentId)) {
+    if (!incidentRepository.updateIncidentClose(incidentId)) {
       throw new ResponseStatusException(
           HttpStatus.CONFLICT, "Incident is already closed: " + incidentId);
     }

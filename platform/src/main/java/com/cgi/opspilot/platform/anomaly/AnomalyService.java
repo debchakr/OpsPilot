@@ -102,11 +102,11 @@ public class AnomalyService {
     }
   }
 
-    public List<Map<String, Object>> fetchAnomalyState() {
-      return jdbc.queryForList(
-              "SELECT s.environment_id, a.name AS application, e.name AS environment, "
-                      + "s.status, s.last_value, s.last_delta, s.last_at, e.error_threshold "
-                      + "FROM anomaly_state s JOIN environments e ON e.id = s.environment_id "
-                      + "JOIN applications a ON a.id = e.application_id ORDER BY a.name, e.name");
-    }
+  public List<Map<String, Object>> fetchAnomalyState() {
+    return jdbc.queryForList(
+        "SELECT s.environment_id, a.name AS application, e.name AS environment, "
+            + "s.status, s.last_value, s.last_delta, s.last_at, e.error_threshold "
+            + "FROM anomaly_state s JOIN environments e ON e.id = s.environment_id "
+            + "JOIN applications a ON a.id = e.application_id ORDER BY a.name, e.name");
+  }
 }
