@@ -106,22 +106,18 @@
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
       </plugin>
-      <!-- *IT classes run in `mvn verify` (they need Docker); `mvn test` stays fast and Docker-free. -->
+      <!-- Integration tests (*IT) run with the normal tests in `mvn test`/`mvn verify`; they need Docker.
+           Listing includes replaces Spring Boot's defaults, so *Test and *Tests are repeated here. -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-failsafe-plugin</artifactId>
+        <artifactId>maven-surefire-plugin</artifactId>
         <configuration>
-          <!-- run against target/classes, not the repackaged Spring Boot fat jar -->
-          <classesDirectory>${project.build.outputDirectory}</classesDirectory>
+          <includes>
+            <include>**/*Tests.java</include>
+            <include>**/*Test.java</include>
+            <include>**/*IT.java</include>
+          </includes>
         </configuration>
-        <executions>
-          <execution>
-            <goals>
-              <goal>integration-test</goal>
-              <goal>verify</goal>
-            </goals>
-          </execution>
-        </executions>
       </plugin>
     </plugins>
   </build>

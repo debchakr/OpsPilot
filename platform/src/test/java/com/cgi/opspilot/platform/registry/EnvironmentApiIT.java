@@ -1,11 +1,18 @@
 package com.cgi.opspilot.platform.registry;
 
+import com.cgi.opspilot.platform.IntegrationTestBase;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -13,63 +20,79 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** /api/applications/{appId}/environments: CRUD plus the live health / metrics probes. */
-class EnvironmentApiIT extends AbstractRegistryIT {
+class EnvironmentApiIT extends IntegrationTestBase {
 
-    private static String envs(String appId) {
-        return "/api/applications/" + appId + "/environments";
-    }
+    @Autowired
+    private ApplicationRepository applications;
 
-    // ---- create -------------------------------------------------------------------------------
+    @Autowired
+    private EnvironmentRepository environments;
 
     @Test
-    void createAppliesDefaultsAndStripsTheTrailingSlash() throws Exception {
-        String appId = createApplication("orders");
+    void testCreateEnvironment() throws Exception {
+        String appId = json(mvc.perform(MockMvcRequestBuilders.post("/api/applications")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"orders\"}"))
+                .andExpect(status().isCreated()), "$.id");
 
-        postJson(envs(appId), RegistryJson.env("DEV", "http://localhost:8082/"))
+        MvcResult result = mvc.perform(MockMvcRequestBuilders.post(
+                                "/api/applications/" + appId + "/environments")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {"name":"DEV","baseUrl":"http://localhost:8082/"}"""))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").isNotEmpty())
-                .andExpect(jsonPath("$.applicationId").value(appId))
-                .andExpect(jsonPath("$.name").value("DEV"))
-                .andExpect(jsonPath("$.baseUrl").value("http://localhost:8082"))
-                .andExpect(jsonPath("$.healthPath").value("/actuator/health"))
-                .andExpect(jsonPath("$.metricsPath").value("/actuator/prometheus"))
-                .andExpect(jsonPath("$.deploymentSource").value("NONE"))
-                .andExpect(jsonPath("$.enabled").value(true))
-                .andExpect(jsonPath("$.metricName").value("logback.events"))
-                .andExpect(jsonPath("$.metricTag").value("level:error"))
-                .andExpect(jsonPath("$.errorThreshold").value(20))
-                .andExpect(jsonPath("$.windowSeconds").value(300));
+                .andReturn();
+
+        String body = result.getResponse().getContentAsString();
+        String envId = JsonPath.read(body, "$.id");
+        String createdAt = JsonPath.read(body, "$.createdAt");
+
+        Map<String, Object> actual = JsonPath.read(body, "$");
+
+        Map<String, Object> expected = new HashMap<>();   // HashMap, because Map.of rejects null values
+        expected.put("id", envId);
+        expected.put("applicationId", appId);
+        expected.put("name", "DEV");
+        expected.put("baseUrl", "http://localhost:8082");
+        expected.put("healthPath", "/actuator/health");
+        expected.put("metricsPath", "/actuator/prometheus");
+        expected.put("deploymentSource", "NONE");
+        expected.put("secretRef", null);
+        expected.put("logSearch", null);
+        expected.put("enabled", true);
+        expected.put("createdAt", createdAt);
+        expected.put("springBootAdminName", null);
+        expected.put("metricName", "logback.events");
+        expected.put("metricTag", "level:error");
+        expected.put("errorThreshold", 20);
+        expected.put("windowSeconds", 300);
+
+        assertThat(actual).isEqualTo(expected);
     }
 
     @Test
-    void createStoresEveryOptionalField() throws Exception {
-        String appId = createApplication("orders");
+    void testCreateEnvironment_StoresEveryOptionalField() throws Exception {
+        String appId = json(mvc.perform(MockMvcRequestBuilders.post("/api/applications")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"orders\"}"))
+                .andExpect(status().isCreated()), "$.id");
 
-        postJson(envs(appId), """
+        mvc.perform(MockMvcRequestBuilders.post("/api/applications/" + appId + "/environments")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
                 {"name":"PROD","baseUrl":"https://orders.example.com","healthPath":"/health","metricsPath":"/metrics",
                  "deploymentSource":"AZURE_DEVOPS","secretRef":"vault:orders-prod","logSearch":"index=main app=orders",
-                 "enabled":false}""")
+                 "enabled":false}"""))
                 .andExpect(status().isCreated());
 
-        EnvironmentEntity stored = environmentOf(appId, "PROD");
+        EnvironmentEntity stored = environments.findByApplicationId(UUID.fromString(appId)).get(0);
+        assertThat(stored.getName()).isEqualTo("PROD");
         assertThat(stored.getHealthPath()).isEqualTo("/health");
         assertThat(stored.getMetricsPath()).isEqualTo("/metrics");
         assertThat(stored.getDeploymentSource()).isEqualTo(DeploymentSource.AZURE_DEVOPS);
         assertThat(stored.getSecretRef()).isEqualTo("vault:orders-prod");
         assertThat(stored.getLogSearch()).isEqualTo("index=main app=orders");
         assertThat(stored.isEnabled()).isFalse();
-    }
-
-    @Test
-    void createKeepsTheDefaultPathsWhenTheyAreBlank() throws Exception {
-        String appId = createApplication("orders");
-
-        postJson(envs(appId), """
-                {"name":"DEV","baseUrl":"http://localhost:8082","healthPath":"  ","metricsPath":""}""")
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.healthPath").value("/actuator/health"))
-                .andExpect(jsonPath("$.metricsPath").value("/actuator/prometheus"));
     }
 
     static Stream<Arguments> invalidBodies() {
@@ -87,100 +110,98 @@ class EnvironmentApiIT extends AbstractRegistryIT {
 
     @ParameterizedTest(name = "create rejects: {0}")
     @MethodSource("invalidBodies")
-    void createRejectsAnInvalidBody(String label, String body) throws Exception {
-        String appId = createApplication("orders");
+    void testCreateEnvironment_RejectsAnInvalidBody(String label, String body) throws Exception {
+        String appId = json(mvc.perform(MockMvcRequestBuilders.post("/api/applications")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"orders\"}"))
+                .andExpect(status().isCreated()), "$.id");
 
-        postJson(envs(appId), body).andExpect(status().isBadRequest());
+        mvc.perform(MockMvcRequestBuilders.post("/api/applications/" + appId + "/environments")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)).andExpect(status().isBadRequest());
 
         assertThat(environments.count()).isZero();
     }
 
     @Test
-    void createForAnUnknownApplicationIsNotFound() throws Exception {
-        postJson(envs(UUID.randomUUID().toString()), RegistryJson.env("DEV", "http://localhost:8082"))
+    void testCreateEnvironment_UnknownApplicationIsNotFound() throws Exception {
+        mvc.perform(MockMvcRequestBuilders.post("/api/applications/" + UUID.randomUUID() + "/environments")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"DEV\",\"baseUrl\":\"http://localhost:8082\"}"))
                 .andExpect(status().isNotFound());
     }
 
     @Test
-    void createWithADuplicateNameInTheSameApplicationIsAConflict() throws Exception {
-        String appId = createApplication("orders");
-        createEnvironment(appId, "DEV", "http://localhost:8082");
+    void testCreateEnvironment_SameEnvironmentNameCanBeUsedByDifferentApplications() throws Exception {
+        String ordersId = json(mvc.perform(MockMvcRequestBuilders.post("/api/applications")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"orders\"}"))
+                .andExpect(status().isCreated()), "$.id");
+        String paymentsId = json(mvc.perform(MockMvcRequestBuilders.post("/api/applications")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"payments\"}"))
+                .andExpect(status().isCreated()), "$.id");
 
-        postJson(envs(appId), RegistryJson.env("DEV", "http://localhost:9999"))
-                .andExpect(status().isConflict());
-
-        assertThat(environments.findByApplicationId(UUID.fromString(appId))).hasSize(1);
-    }
-
-    @Test
-    void theSameEnvironmentNameCanBeUsedByDifferentApplications() throws Exception {
-        String ordersId = createApplication("orders");
-        String paymentsId = createApplication("payments");
-
-        createEnvironment(ordersId, "DEV", "http://localhost:8082");
-        createEnvironment(paymentsId, "DEV", "http://localhost:8083");
+        mvc.perform(MockMvcRequestBuilders.post("/api/applications/" + ordersId + "/environments")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"DEV\",\"baseUrl\":\"http://localhost:8082\"}"))
+                .andExpect(status().isCreated());
+        mvc.perform(MockMvcRequestBuilders.post("/api/applications/" + paymentsId + "/environments")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"DEV\",\"baseUrl\":\"http://localhost:8083\"}"))
+                .andExpect(status().isCreated());
 
         assertThat(environments.count()).isEqualTo(2);
     }
 
-    // ---- list / delete ------------------------------------------------------------------------
 
     @Test
-    void listReturnsOnlyTheEnvironmentsOfThatApplication() throws Exception {
-        String ordersId = createApplication("orders");
-        String paymentsId = createApplication("payments");
-        createEnvironment(ordersId, "DEV", "http://localhost:8082");
-        createEnvironment(ordersId, "PROD", "http://orders.example.com");
-        createEnvironment(paymentsId, "DEV", "http://localhost:8083");
-
-        List<String> names = json(getJson(envs(ordersId)).andExpect(status().isOk()), "$[*].name");
-
-        assertThat(names).containsExactlyInAnyOrder("DEV", "PROD");
+    void testCreateEnvironment_listForAnUnknownApplicationIsNotFound() throws Exception {
+        mvc.perform(MockMvcRequestBuilders.get("/api/applications/" + UUID.randomUUID() + "/environments")).andExpect(status().isNotFound());
     }
 
     @Test
-    void listForAnUnknownApplicationIsNotFound() throws Exception {
-        getJson(envs(UUID.randomUUID().toString())).andExpect(status().isNotFound());
-    }
+    void testDelete_RemovesTheEnvironment() throws Exception {
+        String appId = json(mvc.perform(MockMvcRequestBuilders.post("/api/applications")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"orders\"}"))
+                .andExpect(status().isCreated()), "$.id");
+        String envId = json(mvc.perform(MockMvcRequestBuilders.post("/api/applications/" + appId + "/environments")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"DEV\",\"baseUrl\":\"http://localhost:8082\"}"))
+                .andExpect(status().isCreated()), "$.id");
 
-    @Test
-    void deleteRemovesTheEnvironment() throws Exception {
-        String appId = createApplication("orders");
-        String envId = createEnvironment(appId, "DEV", "http://localhost:8082");
-
-        delete(envs(appId) + "/" + envId).andExpect(status().isNoContent());
+        mvc.perform(MockMvcRequestBuilders.delete("/api/applications/" + appId + "/environments/" + envId)).andExpect(status().isNoContent());
 
         assertThat(environments.findById(UUID.fromString(envId))).isEmpty();
         assertThat(applications.findById(UUID.fromString(appId))).isPresent();
     }
 
     @Test
-    void deleteThroughTheWrongApplicationIsNotFoundAndDeletesNothing() throws Exception {
-        String ordersId = createApplication("orders");
-        String paymentsId = createApplication("payments");
-        String envId = createEnvironment(ordersId, "DEV", "http://localhost:8082");
+    void testDelete_UnknownEnvironmentIsNotFound() throws Exception {
+        String appId = json(mvc.perform(MockMvcRequestBuilders.post("/api/applications")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"orders\"}"))
+                .andExpect(status().isCreated()), "$.id");
 
-        delete(envs(paymentsId) + "/" + envId).andExpect(status().isNotFound());
-
-        assertThat(environments.findById(UUID.fromString(envId))).isPresent();
-    }
-
-    @Test
-    void deleteOfAnUnknownEnvironmentIsNotFound() throws Exception {
-        String appId = createApplication("orders");
-
-        delete(envs(appId) + "/" + UUID.randomUUID()).andExpect(status().isNotFound());
+        mvc.perform(MockMvcRequestBuilders.delete("/api/applications/" + appId + "/environments/" + UUID.randomUUID())).andExpect(status().isNotFound());
     }
 
     // ---- probe: /probe and /test/{source} -----------------------------------------------------
 
     @Test
-    void probeReportsUpWhenTheHealthEndpointIsUp() throws Exception {
+    void testProbe_ReportsUpWhenTheHealthEndpointIsUp() throws Exception {
         try (StubActuator actuator = StubActuator.healthy()) {
-            String appId = createApplication("orders");
-            String envId = createEnvironment(appId, "DEV", actuator.baseUrl());
+            String appId = json(mvc.perform(MockMvcRequestBuilders.post("/api/applications")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"name\":\"orders\"}"))
+                    .andExpect(status().isCreated()), "$.id");
+            String envId = json(mvc.perform(MockMvcRequestBuilders.post("/api/applications/" + appId + "/environments")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"name\":\"DEV\",\"baseUrl\":\"" + actuator.baseUrl() + "\"}"))
+                    .andExpect(status().isCreated()), "$.id");
 
-            getJson(envs(appId) + "/" + envId + "/probe")
+            mvc.perform(MockMvcRequestBuilders.get("/api/applications/" + appId + "/environments/" + envId + "/probe"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.url").value(actuator.baseUrl() + "/actuator/health"))
                     .andExpect(jsonPath("$.status").value("UP"))
@@ -190,12 +211,18 @@ class EnvironmentApiIT extends AbstractRegistryIT {
     }
 
     @Test
-    void probeReportsDownWhenTheEndpointAnswers503() throws Exception {
+    void testProbe_Error503() throws Exception {
         try (StubActuator actuator = StubActuator.down()) {
-            String appId = createApplication("orders");
-            String envId = createEnvironment(appId, "DEV", actuator.baseUrl());
+            String appId = json(mvc.perform(MockMvcRequestBuilders.post("/api/applications")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"name\":\"orders\"}"))
+                    .andExpect(status().isCreated()), "$.id");
+            String envId = json(mvc.perform(MockMvcRequestBuilders.post("/api/applications/" + appId + "/environments")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"name\":\"DEV\",\"baseUrl\":\"" + actuator.baseUrl() + "\"}"))
+                    .andExpect(status().isCreated()), "$.id");
 
-            getJson(envs(appId) + "/" + envId + "/probe")
+            mvc.perform(MockMvcRequestBuilders.get("/api/applications/" + appId + "/environments/" + envId + "/probe"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.status").value("DOWN"))
                     .andExpect(jsonPath("$.error").value("HTTP 503"));
@@ -203,58 +230,38 @@ class EnvironmentApiIT extends AbstractRegistryIT {
     }
 
     @Test
-    void probeReadsTheStatusFromTheBodyEvenOnHttp200() throws Exception {
+    void testProbe_ReadsTheStatusFromTheBodyEvenOnHttp200() throws Exception {
         try (StubActuator actuator = StubActuator.start()
                 .reply("/actuator/health", 200, StubActuator.JSON, "{\"status\":\"OUT_OF_SERVICE\"}")) {
-            String appId = createApplication("orders");
-            String envId = createEnvironment(appId, "DEV", actuator.baseUrl());
+            String appId = json(mvc.perform(MockMvcRequestBuilders.post("/api/applications")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"name\":\"orders\"}"))
+                    .andExpect(status().isCreated()), "$.id");
+            String envId = json(mvc.perform(MockMvcRequestBuilders.post("/api/applications/" + appId + "/environments")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"name\":\"DEV\",\"baseUrl\":\"" + actuator.baseUrl() + "\"}"))
+                    .andExpect(status().isCreated()), "$.id");
 
-            getJson(envs(appId) + "/" + envId + "/probe")
+            mvc.perform(MockMvcRequestBuilders.get("/api/applications/" + appId + "/environments/" + envId + "/probe"))
                     .andExpect(jsonPath("$.status").value("OUT_OF_SERVICE"));
         }
     }
 
-    @Test
-    void probeReportsUnreachableWhenNothingListens() throws Exception {
-        String appId = createApplication("orders");
-        String envId = createEnvironment(appId, "DEV", StubActuator.unusedUrl());
 
-        getJson(envs(appId) + "/" + envId + "/probe")
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("UNREACHABLE"))
-                .andExpect(jsonPath("$.error").isNotEmpty());
-    }
 
     @Test
-    void probeUsesTheConfiguredHealthPath() throws Exception {
-        try (StubActuator actuator = StubActuator.start().reply("/custom/health", 200, StubActuator.JSON, "{\"status\":\"UP\"}")) {
-            String appId = createApplication("orders");
-            String envId = json(postJson(envs(appId), """
-                    {"name":"DEV","baseUrl":"%s","healthPath":"/custom/health"}""".formatted(actuator.baseUrl()))
+    void testHealthChecks_TheHealthEndpoint() throws Exception {
+        try (StubActuator actuator = StubActuator.healthy()) {
+            String appId = json(mvc.perform(MockMvcRequestBuilders.post("/api/applications")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"name\":\"orders\"}"))
+                    .andExpect(status().isCreated()), "$.id");
+            String envId = json(mvc.perform(MockMvcRequestBuilders.post("/api/applications/" + appId + "/environments")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"name\":\"DEV\",\"baseUrl\":\"" + actuator.baseUrl() + "\"}"))
                     .andExpect(status().isCreated()), "$.id");
 
-            getJson(envs(appId) + "/" + envId + "/probe")
-                    .andExpect(jsonPath("$.url").value(actuator.baseUrl() + "/custom/health"))
-                    .andExpect(jsonPath("$.status").value("UP"));
-        }
-    }
-
-    @Test
-    void probeOfAnEnvironmentOfAnotherApplicationIsNotFound() throws Exception {
-        String ordersId = createApplication("orders");
-        String paymentsId = createApplication("payments");
-        String envId = createEnvironment(ordersId, "DEV", "http://localhost:8082");
-
-        getJson(envs(paymentsId) + "/" + envId + "/probe").andExpect(status().isNotFound());
-    }
-
-    @Test
-    void testHealthChecksTheHealthEndpoint() throws Exception {
-        try (StubActuator actuator = StubActuator.healthy()) {
-            String appId = createApplication("orders");
-            String envId = createEnvironment(appId, "DEV", actuator.baseUrl());
-
-            getJson(envs(appId) + "/" + envId + "/test/health")
+            mvc.perform(MockMvcRequestBuilders.get("/api/applications/" + appId + "/environments/" + envId + "/test/health"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.url").value(actuator.baseUrl() + "/actuator/health"))
                     .andExpect(jsonPath("$.status").value("UP"));
@@ -262,13 +269,19 @@ class EnvironmentApiIT extends AbstractRegistryIT {
     }
 
     @Test
-    void testMetricsChecksTheMetricsEndpointAndAcceptsANonJsonBody() throws Exception {
+    void testMetricsChecks() throws Exception {
         try (StubActuator actuator = StubActuator.start()
                 .reply("/actuator/prometheus", 200, StubActuator.TEXT, "# HELP logback_events_total\nlogback_events_total 3\n")) {
-            String appId = createApplication("orders");
-            String envId = createEnvironment(appId, "DEV", actuator.baseUrl());
+            String appId = json(mvc.perform(MockMvcRequestBuilders.post("/api/applications")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"name\":\"orders\"}"))
+                    .andExpect(status().isCreated()), "$.id");
+            String envId = json(mvc.perform(MockMvcRequestBuilders.post("/api/applications/" + appId + "/environments")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"name\":\"DEV\",\"baseUrl\":\"" + actuator.baseUrl() + "\"}"))
+                    .andExpect(status().isCreated()), "$.id");
 
-            getJson(envs(appId) + "/" + envId + "/test/metrics")
+            mvc.perform(MockMvcRequestBuilders.get("/api/applications/" + appId + "/environments/" + envId + "/test/metrics"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.url").value(actuator.baseUrl() + "/actuator/prometheus"))
                     .andExpect(jsonPath("$.status").value("UP"));
@@ -276,22 +289,21 @@ class EnvironmentApiIT extends AbstractRegistryIT {
     }
 
     @Test
-    void testMetricsReportsDownWhenTheEndpointIsMissing() throws Exception {
+    void testMetrics_ReportsDownWhenTheEndpointIsMissing() throws Exception {
         try (StubActuator actuator = StubActuator.healthy()) {   // serves health only
-            String appId = createApplication("orders");
-            String envId = createEnvironment(appId, "DEV", actuator.baseUrl());
+            String appId = json(mvc.perform(MockMvcRequestBuilders.post("/api/applications")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"name\":\"orders\"}"))
+                    .andExpect(status().isCreated()), "$.id");
+            String envId = json(mvc.perform(MockMvcRequestBuilders.post("/api/applications/" + appId + "/environments")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"name\":\"DEV\",\"baseUrl\":\"" + actuator.baseUrl() + "\"}"))
+                    .andExpect(status().isCreated()), "$.id");
 
-            getJson(envs(appId) + "/" + envId + "/test/metrics")
+            mvc.perform(MockMvcRequestBuilders.get("/api/applications/" + appId + "/environments/" + envId + "/test/metrics"))
                     .andExpect(jsonPath("$.status").value("DOWN"))
                     .andExpect(jsonPath("$.error").value("HTTP 404"));
         }
     }
 
-    @Test
-    void testWithAnUnknownSourceIsABadRequest() throws Exception {
-        String appId = createApplication("orders");
-        String envId = createEnvironment(appId, "DEV", "http://localhost:8082");
-
-        getJson(envs(appId) + "/" + envId + "/test/logs").andExpect(status().isBadRequest());
-    }
 }

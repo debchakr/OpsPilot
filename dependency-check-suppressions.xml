@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <!--
+      Testcontainers (test scope only) -> docker-java-transport-zerodep 3.7.1 ships shaded copies of
+      httpclient5 5.5.1 and httpcore5 5.3.6. They cannot be upgraded through dependencyManagement, and 3.7.1 is
+      the latest docker-java release. Not reachable in practice: the client only talks to the local Docker daemon
+      (never to untrusted servers), uses the classic (not async) client, and does not use HTTP/2.
+      Nothing here is packaged into the application. The suppression EXPIRES so it gets re-checked:
+      remove it as soon as a newer docker-java / Testcontainers release is available.
+    -->
+    <suppress until="2027-03-31Z">
+        <notes><![CDATA[Shaded httpclient5/httpcore5 inside docker-java-transport-zerodep (Testcontainers, test scope only).]]></notes>
+        <filePath regex="true">^.*docker-java-transport-zerodep-[^/\\]*\.jar.*$</filePath>
+        <cve>CVE-2026-71290</cve>
+        <cve>CVE-2026-54399</cve>
+        <cve>CVE-2026-54428</cve>
+    </suppress>
+</suppressions>
