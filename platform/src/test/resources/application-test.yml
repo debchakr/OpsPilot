@@ -1,0 +1,6 @@
+opspilot:
+  seed-sample-data: false
+  splunk:
+    enabled: false
+  investigation:
+    enabled: false

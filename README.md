@@ -3,6 +3,12 @@
 ## Continuous integration
 
 The GitHub Actions workflow in `.github/workflows/ci.yml` runs on every push and pull request,
+and can also be started manually from the Actions tab. It uses Java 25 and Maven to build
+all four modules and run the tests, including the platform's module-boundary checks.
+Test reports are available as the `test-reports` artifact for 7 days, including on failed runs.
+No external services or repository secrets are required for the current tests.
+
+To run the same checks locally, use JDK 25 and run from the repository root:
 daily at 04:23 UTC, and manually from the Actions tab. OWASP Dependency-Check first scans
 direct and transitive dependencies across all four modules, including test dependencies.
 Known vulnerabilities with CVSS scores of 7 or higher (high/critical), or scanner errors,
@@ -10,7 +16,7 @@ fail CI and prevent the build-and-test job from starting. Outdated versions with
 vulnerabilities do not fail this check. HTML and JSON reports are available as the
 `dependency-check-reports` artifact for 7 days when the scanner produces them.
 
-After the scan passes, CI uses Java 25 and Maven to build all four modules and run the tests,
+After the scan passes, CI uses Java 21 and Maven to build all four modules and run the tests,
 including the platform's module-boundary checks.
 Test reports are available as the `test-reports` artifact for 7 days, including on failed runs.
 No external services or repository secrets are required for the current tests.
@@ -44,7 +50,7 @@ To block merging, add **Dependency vulnerability scan** and **Build and test** a
 status checks in the default branch's ruleset or branch protection, restricting bypasses
 as appropriate. Workflow files alone do not configure branch protection.
 
-To run the same checks locally, use JDK 25 and run from the repository root
+To run the same checks locally, use JDK 21 and run from the repository root
 (optionally export `NVD_API_KEY` first):
 
 ```sh
