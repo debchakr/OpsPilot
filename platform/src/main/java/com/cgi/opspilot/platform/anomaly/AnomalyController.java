@@ -13,14 +13,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/anomalies")
 public class AnomalyController {
 
-  private final JdbcTemplate jdbc;
+    private final AnomalyService anomalyService;
 
-  @GetMapping("/fetch-state")
-  public List<Map<String, Object>> fetchState() {
-    return jdbc.queryForList(
-        "SELECT s.environment_id, a.name AS application, e.name AS environment, "
-            + "s.status, s.last_value, s.last_delta, s.last_at, e.error_threshold "
-            + "FROM anomaly_state s JOIN environments e ON e.id = s.environment_id "
-            + "JOIN applications a ON a.id = e.application_id ORDER BY a.name, e.name");
-  }
+    @GetMapping("/anomalyState")
+    public List<Map<String, Object>> fetchState() {
+         return anomalyService.fetchAnomalyState();
+    }
 }
