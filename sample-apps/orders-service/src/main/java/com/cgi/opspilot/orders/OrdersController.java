@@ -6,29 +6,29 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Sample business endpoint plus "chaos" endpoints used later to trigger
- * anomalies (latency spikes, error bursts) for OpsPilot incident detection.
+ * Sample business endpoint plus "chaos" endpoints used later to trigger anomalies (latency spikes,
+ * error bursts) for OpsPilot incident detection.
  */
 @RestController
 @Slf4j
 public class OrdersController {
 
-    @GetMapping("/orders")
-    public String orders() {
-        log.info("Orders listed");
-        return "ok";
-    }
+  @GetMapping("/orders")
+  public String orders() {
+    log.info("Orders listed");
+    return "ok";
+  }
 
-    @GetMapping("/chaos/slow")
-    public String slow(@RequestParam(defaultValue = "2000") long ms) throws InterruptedException {
-        log.warn("Simulating slow response of {} ms", ms);
-        Thread.sleep(ms);
-        return "slow";
-    }
+  @GetMapping("/chaos/slow")
+  public String slow(@RequestParam(defaultValue = "2000") long ms) throws InterruptedException {
+    log.warn("Simulating slow response of {} ms", ms);
+    Thread.sleep(ms);
+    return "slow";
+  }
 
-    @GetMapping("/chaos/error")
-    public String error() {
-        log.error("Simulated failure triggered");
-        throw new IllegalStateException("Simulated failure");
-    }
+  @GetMapping("/chaos/error")
+  public String error() {
+    log.error("Simulated failure triggered");
+    throw new IllegalStateException("Simulated failure");
+  }
 }

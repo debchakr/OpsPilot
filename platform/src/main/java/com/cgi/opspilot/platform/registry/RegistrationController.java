@@ -2,6 +2,7 @@ package com.cgi.opspilot.platform.registry;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Pattern;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
@@ -15,44 +16,45 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.UUID;
-
 /** The self-registration endpoints used by the front end. */
 @RestController
 @RequiredArgsConstructor
 @Validated
-@RequestMapping("/api")
+@RequestMapping("/registrations")
 public class RegistrationController {
 
-    private final RegistrationService service;
+  private final RegistrationService servregistrationServicece;
 
-    @PostMapping("/registrations")
-    @ResponseStatus(HttpStatus.CREATED)
-    public RegistrationView register(@Valid @RequestBody RegistrationRequest request) {
-        return service.register(request);
-    }
+  @PostMapping
+  @ResponseStatus(HttpStatus.CREATED)
+  public RegistrationView register(@Valid @RequestBody RegistrationRequest request) {
+    return servregistrationServicece.register(request);
+  }
 
-    @PostMapping("/registrations/validate")
-    public ValidationReport validate(@Valid @RequestBody RegistrationRequest request) {
-        return service.validate(request);
-    }
+  @PostMapping("/validate")
+  public ValidationReport validate(@Valid @RequestBody RegistrationRequest request) {
+    return servregistrationServicece.validate(request);
+  }
 
-    @GetMapping("/registrations/{appId}")
-    public RegistrationView get(@PathVariable UUID appId) {
-        return service.get(appId);
-    }
+  @GetMapping("/{appId}")
+  public RegistrationView get(@PathVariable UUID appId) {
+    return servregistrationServicece.get(appId);
+  }
 
-    @PutMapping("/registrations/{appId}")
-    public RegistrationView update(@PathVariable UUID appId, @Valid @RequestBody RegistrationRequest request) {
-        return service.update(appId, request);
-    }
+  @PutMapping("/{appId}")
+  public RegistrationView update(
+      @PathVariable UUID appId, @Valid @RequestBody RegistrationRequest request) {
+    return servregistrationServicece.update(appId, request);
+  }
 
-    public record StatusRequest(@jakarta.validation.constraints.NotNull @Pattern(regexp = "ACTIVE|PAUSED", message = "must be ACTIVE or PAUSED")
-                                String monitoring) {
-    }
+  public record StatusRequest(
+      @jakarta.validation.constraints.NotNull
+          @Pattern(regexp = "ACTIVE|PAUSED", message = "must be ACTIVE or PAUSED")
+          String monitoring) {}
 
-    @PatchMapping("/applications/{appId}/status")
-    public ApplicationEntity status(@PathVariable UUID appId, @Valid @RequestBody StatusRequest request) {
-        return service.setMonitoring(appId, request.monitoring());
-    }
+  @PatchMapping("/{appId}/application/status")
+  public ApplicationEntity status(
+      @PathVariable UUID appId, @Valid @RequestBody StatusRequest request) {
+    return servregistrationServicece.setMonitoring(appId, request.monitoring());
+  }
 }

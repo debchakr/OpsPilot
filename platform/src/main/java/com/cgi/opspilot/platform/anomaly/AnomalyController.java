@@ -1,26 +1,26 @@
 package com.cgi.opspilot.platform.anomaly;
 
+import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-import java.util.Map;
-
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/anomalies")
 public class AnomalyController {
 
-    private final JdbcTemplate jdbc;
+  private final JdbcTemplate jdbc;
 
-    @GetMapping("/fetch-state")
-    public List<Map<String, Object>> fetchState() {
-        return jdbc.queryForList("SELECT s.environment_id, a.name AS application, e.name AS environment, "
-                + "s.status, s.last_value, s.last_delta, s.last_at, e.error_threshold "
-                + "FROM anomaly_state s JOIN environments e ON e.id = s.environment_id "
-                + "JOIN applications a ON a.id = e.application_id ORDER BY a.name, e.name");
-    }
+  @GetMapping("/fetch-state")
+  public List<Map<String, Object>> fetchState() {
+    return jdbc.queryForList(
+        "SELECT s.environment_id, a.name AS application, e.name AS environment, "
+            + "s.status, s.last_value, s.last_delta, s.last_at, e.error_threshold "
+            + "FROM anomaly_state s JOIN environments e ON e.id = s.environment_id "
+            + "JOIN applications a ON a.id = e.application_id ORDER BY a.name, e.name");
+  }
 }
