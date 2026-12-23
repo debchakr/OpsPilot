@@ -1,7 +1,6 @@
 package com.cgi.opspilot.platform.evidence;
 
 import com.cgi.opspilot.platform.registry.ApplicationEntity;
-import com.cgi.opspilot.platform.registry.EnvironmentEntity;
 import jakarta.annotation.PostConstruct;
 import java.net.Socket;
 import java.net.URI;
@@ -58,18 +57,17 @@ public class SplunkEvidenceClient {
   }
 
   /** Top error groups for the application in the window, masked. */
-  public List<ErrorGroup> errorGroups(
-      ApplicationEntity app, EnvironmentEntity env, Instant from, Instant to) {
-    String body = run(groupSearch(app, env), from, to);
+  public List<ErrorGroup> errorGroups(ApplicationEntity app, Instant from, Instant to) {
+    String body = run(groupSearch(app), from, to);
     return parse(body);
   }
 
   /** For troubleshooting: the SPL that is sent, and what Splunk answers over the last 24 hours. */
-  public Map<String, Object> diagnose(ApplicationEntity app, EnvironmentEntity env) {
+  public Map<String, Object> diagnose(ApplicationEntity app) {
     Map<String, Object> out = new LinkedHashMap<>();
     Instant to = Instant.now();
     Instant from = to.minus(Duration.ofHours(24));
-    String search = groupSearch(app, env);
+    String search = groupSearch(app);
     out.put("index", config.getIndex());
     out.put("search", search);
     try {
@@ -92,11 +90,8 @@ public class SplunkEvidenceClient {
     return out;
   }
 
-  String groupSearch(ApplicationEntity app, EnvironmentEntity env) {
-    String base =
-        env.getLogSearch() != null && !env.getLogSearch().isBlank()
-            ? env.getLogSearch().trim()
-            : "search index=" + config.getIndex() + " source=\"*" + app.getName() + ".log\"";
+  String groupSearch(ApplicationEntity app) {
+    String base = "search index=" + config.getIndex() + " source=\"*" + app.getName() + ".log\"";
     // Spring Boot log line: "2026-01-01 10:00:00.000 ERROR 123 --- [thread] c.x.Logger : message"
     return base
         + " | rex field=_raw \"\\sERROR\\s+\\d+\\s+---\\s+(?:\\[[^\\]]*\\]\\s+)+(?<logger>\\S+)\\s*:\\s+(?<msg>.*)\""

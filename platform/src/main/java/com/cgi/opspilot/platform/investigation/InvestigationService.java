@@ -1,5 +1,6 @@
 package com.cgi.opspilot.platform.investigation;
 
+import com.cgi.opspilot.platform.OpspilotConstants;
 import com.cgi.opspilot.platform.events.EvidenceCollected;
 import com.cgi.opspilot.platform.events.InvestigationCompleted;
 import com.cgi.opspilot.platform.intake.Incident;
@@ -8,8 +9,6 @@ import com.cgi.opspilot.platform.knowledge.KnowledgeHit;
 import com.cgi.opspilot.platform.knowledge.KnowledgeService;
 import com.cgi.opspilot.platform.registry.ApplicationEntity;
 import com.cgi.opspilot.platform.registry.ApplicationRepository;
-import com.cgi.opspilot.platform.registry.EnvironmentEntity;
-import com.cgi.opspilot.platform.registry.EnvironmentRepository;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -50,33 +49,31 @@ public class InvestigationService {
   private final InvestigationRepository investigationRepository;
   private final IncidentRepository incidentRepository;
   private final ApplicationRepository applicationRepository;
-  private final EnvironmentRepository environmentRepository;
   private final KnowledgeService knowledgeService;
   private final LlmClient llm;
   private final ObjectMapper mapper;
   private final ApplicationEventPublisher eventPublisher;
 
   @ApplicationModuleListener
-  void on(EvidenceCollected e) {
+  void onEvidenceCollected(EvidenceCollected e) {
     if (!investigationProperties.isEnabled()
         || !investigationProperties.getTriggerSource().equals(e.source())) {
       return;
     }
-    investigateIncident(e.incidentId());
+    insertInvestigateIncident(e.incidentId());
   }
 
   @Async
   public void investigateAsync(UUID incidentId) {
-    investigateIncident(incidentId);
+    insertInvestigateIncident(incidentId);
   }
 
-  public void investigateIncident(UUID incidentId) {
+  public void insertInvestigateIncident(UUID incidentId) {
     Incident incident = incidentRepository.findIncidentByIncidentId(incidentId).orElse(null);
     if (incident == null) {
       log.warn("Investigation skipped: incident {} not found", incidentId);
       return;
     }
-
     List<Map<String, Object>> evidence =
         investigationRepository.findEvidencesByIncidentId(incidentId);
     boolean hasEvidence =
@@ -89,7 +86,7 @@ public class InvestigationService {
           incidentId,
           investigationRepository.insertInvestigation(
               incidentId,
-              "SKIPPED",
+              OpspilotConstants.INCIDENT_SKIPPED,
               null,
               null,
               "{}",
@@ -105,14 +102,7 @@ public class InvestigationService {
             .findById(incident.applicationId())
             .map(ApplicationEntity::getName)
             .orElse("unknown");
-    String environmentName =
-        incident.environmentId() == null
-            ? "unknown"
-            : environmentRepository
-                .findById(incident.environmentId())
-                .map(EnvironmentEntity::getName)
-                .orElse("unknown");
-    String user = buildUserPrompt(incident, applicationName, environmentName, evidence, hits);
+    String user = buildUserPrompt(incident, applicationName, evidence, hits);
 
     try {
       String answer = llm.chatJson(SYSTEM_PROMPT, user);
@@ -207,16 +197,12 @@ public class InvestigationService {
   private String buildUserPrompt(
       Incident incident,
       String application,
-      String environment,
       List<Map<String, Object>> evidence,
       List<KnowledgeHit> hits) {
     StringBuilder p = new StringBuilder();
     p.append("INCIDENT\n")
         .append("application: ")
         .append(application)
-        .append('\n')
-        .append("environment: ")
-        .append(environment)
         .append('\n')
         .append("type: ")
         .append(incident.type())

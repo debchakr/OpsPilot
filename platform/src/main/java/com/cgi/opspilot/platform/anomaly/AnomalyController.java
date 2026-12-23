@@ -14,8 +14,9 @@ public class AnomalyController {
 
   private final AnomalyService anomalyService;
 
+  // Current detection state of every application: NORMAL or ANOMALY, last reading and last delta.
   @GetMapping("/anomalyState")
-  public List<Map<String, Object>> fetchState() {
+  public List<Map<String, Object>> fetchAnomalyState() {
     return anomalyService.fetchAnomalyState();
   }
 }

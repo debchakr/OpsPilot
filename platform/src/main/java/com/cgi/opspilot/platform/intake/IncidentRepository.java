@@ -2,7 +2,6 @@ package com.cgi.opspilot.platform.intake;
 
 import java.sql.Timestamp;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +20,6 @@ public class IncidentRepository {
         return new Incident(
             rs.getObject("id", UUID.class),
             rs.getObject("application_id", UUID.class),
-            rs.getObject("environment_id", UUID.class),
             rs.getString("source"),
             rs.getString("type"),
             rs.getString("status"),
@@ -35,24 +33,21 @@ public class IncidentRepository {
 
   private final JdbcTemplate jdbc;
 
-  public Incident insert(
-      UUID applicationId, UUID environmentId, String source, String type, String summary) {
+  public Incident insert(UUID applicationId, String source, String type, String summary) {
     UUID id = UUID.randomUUID();
     jdbc.update(
-        "INSERT INTO incidents (id, application_id, environment_id, source, type, summary) "
-            + "VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT INTO incidents (id, application_id, source, type, summary) "
+            + "VALUES (?, ?, ?, ?, ?)",
         id,
         applicationId,
-        environmentId,
         source,
         type,
         truncate(summary));
     return findIncidentByIncidentId(id).orElseThrow();
   }
 
-  public Optional<Incident> findIncidentByIncidentId(UUID incidentId) {
-    return jdbc.query("SELECT * FROM incidents WHERE id = ?", MAPPER, incidentId).stream()
-        .findFirst();
+  public Optional<Incident> findIncidentByIncidentId(UUID id) {
+    return jdbc.query("SELECT * FROM incidents WHERE id = ?", MAPPER, id).stream().findFirst();
   }
 
   public Optional<Incident> findOpenIncidents(UUID applicationId, String type) {
@@ -76,13 +71,6 @@ public class IncidentRepository {
         MAPPER,
         status.toUpperCase(),
         limit);
-  }
-
-  List<Map<String, Object>> findIncidenceEvidences(UUID incidentId) {
-    return jdbc.queryForList(
-        "SELECT id, incident_id, source, status, group_count, summary, window_from, "
-            + "window_to, collected_at FROM evidence_records WHERE incident_id = ? ORDER BY collected_at",
-        incidentId);
   }
 
   public void touch(UUID id, String summary) {

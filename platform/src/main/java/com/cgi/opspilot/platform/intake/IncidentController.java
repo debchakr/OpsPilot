@@ -1,7 +1,6 @@
 package com.cgi.opspilot.platform.intake;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -39,10 +38,5 @@ public class IncidentController {
           HttpStatus.CONFLICT, "Incident is already closed: " + incidentId);
     }
     return searchIncident(incidentId);
-  }
-
-  @GetMapping("/{incidentId}/evidences")
-  public List<Map<String, Object>> getIncidenceEvidences(@PathVariable UUID incidentId) {
-    return incidentRepository.findIncidenceEvidences(incidentId);
   }
 }

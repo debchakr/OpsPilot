@@ -2,8 +2,7 @@ package com.cgi.opspilot.platform.evidence;
 
 import com.cgi.opspilot.platform.registry.ApplicationEntity;
 import com.cgi.opspilot.platform.registry.ApplicationRepository;
-import com.cgi.opspilot.platform.registry.EnvironmentEntity;
-import com.cgi.opspilot.platform.registry.EnvironmentRepository;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -20,24 +19,22 @@ import org.springframework.web.server.ResponseStatusException;
 public class EvidenceController {
 
   private final EvidenceRepository evidenceRepository;
-  private final ApplicationRepository applicationRepository;
-  private final EnvironmentRepository environmentRepository;
-  private final SplunkEvidenceClient splunk;
+  private final ApplicationRepository applications;
+  private final SplunkEvidenceClient splunkEvidenceClient;
 
-  @GetMapping("/splunk-diagnose/{envId}")
-  public Map<String, Object> diagnose(@PathVariable UUID envId) {
-    EnvironmentEntity env =
-        environmentRepository
-            .findById(envId)
-            .orElseThrow(
-                () ->
-                    new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Environment not found: " + envId));
+  @GetMapping("/incidents/{incidentId}/evidence")
+  public List<Map<String, Object>> evidence(@PathVariable UUID incidentId) {
+    return evidenceRepository.findIncidenceEvidences(incidentId);
+  }
+
+  /** Troubleshooting: shows the SPL sent to Splunk for this application and what came back. */
+  @GetMapping("/applications/{applicationId}/evidence/splunk-diagnose")
+  public Map<String, Object> diagnose(@PathVariable UUID applicationId) {
     ApplicationEntity app =
-        applicationRepository
-            .findById(env.getApplicationId())
+        applications
+            .findById(applicationId)
             .orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found"));
-    return splunk.diagnose(app, env);
+    return splunkEvidenceClient.diagnose(app);
   }
 }

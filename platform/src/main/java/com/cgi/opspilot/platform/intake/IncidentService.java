@@ -26,7 +26,7 @@ public class IncidentService {
   private final ApplicationEventPublisher events;
 
   @ApplicationModuleListener
-  void on(AnomalyConfirmed anomalyConfirmed) {
+  void onAnomalyConfirmed(AnomalyConfirmed anomalyConfirmed) {
     Instant from =
         anomalyConfirmed
             .at()
@@ -43,18 +43,15 @@ public class IncidentService {
             new IncidentOpened(
                 openIncidents.get().id(),
                 anomalyConfirmed.applicationId(),
-                anomalyConfirmed.environmentId(),
                 anomalyConfirmed.type(),
                 from,
                 anomalyConfirmed.at()));
       }
       return;
     }
-
     Incident incident =
         incidents.insert(
             anomalyConfirmed.applicationId(),
-            anomalyConfirmed.environmentId(),
             "spring-boot-admin",
             anomalyConfirmed.type(),
             anomalyConfirmed.reason());
@@ -64,14 +61,13 @@ public class IncidentService {
         new IncidentOpened(
             incident.id(),
             anomalyConfirmed.applicationId(),
-            anomalyConfirmed.environmentId(),
             anomalyConfirmed.type(),
             from,
             anomalyConfirmed.at()));
   }
 
   @ApplicationModuleListener
-  void on(AnomalyCleared anomalyCleared) {
+  void onAnomalyCleared(AnomalyCleared anomalyCleared) {
     int changed =
         incidents.updateIncidentRecovered(anomalyCleared.applicationId(), anomalyCleared.type());
     if (changed > 0) {

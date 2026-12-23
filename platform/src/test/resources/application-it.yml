@@ -1,0 +1,7 @@
+# Profile "it": used by the integration tests (IntegrationTestBase). Merged over application.yml.
+# The datasource is NOT set here: IntegrationTestBase points it at the Testcontainers PostgreSQL.
+opspilot:
+  splunk:
+    enabled: false            # never call out to Splunk
+  investigation:
+    enabled: false            # never call out to Ollama

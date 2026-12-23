@@ -7,7 +7,6 @@ import java.util.UUID;
 public record Incident(
     UUID id,
     UUID applicationId,
-    UUID environmentId,
     String source,
     String type,
     String status,

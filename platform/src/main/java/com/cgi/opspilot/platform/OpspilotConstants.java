@@ -11,4 +11,5 @@ public class OpspilotConstants {
   public static final String EVIDENCE_STATUS_OK = "OK";
   public static final String EVIDENCE_STATUS_FAILED = "FAILED";
   public static final String INCIDENT_RECOVERED = "RECOVERED";
+  public static final String INCIDENT_SKIPPED = "SKIPPED";
 }

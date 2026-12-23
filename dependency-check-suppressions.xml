@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <suppress until="2027-01-22Z">
+        <notes><![CDATA[
+            Temporary risk exception requested for PR #59:
+            https://github.com/debchakr/OpsPilot/pull/59
+            DOMPurify 3.4.17 is bundled in Swagger UI 5.36.0 (both JavaScript bundles).
+            These findings have not been verified as false positives.
+            Review or remove this exception when updating Swagger UI, before expiry.
+        ]]></notes>
+        <packageUrl>pkg:javascript/DOMPurify@3.4.17</packageUrl>
+        <cve>CVE-2026-144292</cve>
+        <cve>CVE-2026-140391</cve>
+    </suppress>
+</suppressions>

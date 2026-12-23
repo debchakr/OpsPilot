@@ -6,7 +6,6 @@ import java.util.UUID;
 /** Anomaly Detection -> Intake: the error rate crossed the threshold. */
 public record AnomalyConfirmed(
     UUID applicationId,
-    UUID environmentId,
     String type,
     String reason,
     double value,

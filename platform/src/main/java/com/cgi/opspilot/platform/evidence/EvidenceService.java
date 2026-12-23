@@ -5,8 +5,6 @@ import com.cgi.opspilot.platform.events.EvidenceCollected;
 import com.cgi.opspilot.platform.events.IncidentOpened;
 import com.cgi.opspilot.platform.registry.ApplicationEntity;
 import com.cgi.opspilot.platform.registry.ApplicationRepository;
-import com.cgi.opspilot.platform.registry.EnvironmentEntity;
-import com.cgi.opspilot.platform.registry.EnvironmentRepository;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,10 +27,9 @@ public class EvidenceService {
 
   public static final String SPLUNK = "splunk";
 
-  private final ApplicationRepository applicationRepository;
-  private final EnvironmentRepository environmentRepository;
+  private final ApplicationRepository applications;
   private final SplunkEvidenceClient splunk;
-  private final EvidenceRepository evidenceRepository;
+  private final EvidenceRepository repository;
   private final ObjectMapper mapper;
   private final ApplicationEventPublisher events;
 
@@ -41,13 +38,11 @@ public class EvidenceService {
 
   @ApplicationModuleListener
   void on(IncidentOpened incident) {
-    ApplicationEntity app = applicationRepository.findById(incident.applicationId()).orElse(null);
-    EnvironmentEntity env = environmentRepository.findById(incident.environmentId()).orElse(null);
-    if (app == null || env == null) {
-      log.warn("Incident {}: application or environment no longer exists", incident.incidentId());
+    ApplicationEntity app = applications.findById(incident.applicationId()).orElse(null);
+    if (app == null) {
+      log.warn("Incident {}: application no longer exists", incident.incidentId());
       return;
     }
-
     if (!splunk.enabled()) {
       recordEvidence(
           incident,
@@ -58,22 +53,16 @@ public class EvidenceService {
       return;
     }
     try {
-      List<ErrorGroup> groups =
-          splunk.errorGroups(app, env, incident.windowFrom(), incident.windowTo());
+      List<ErrorGroup> groups = splunk.errorGroups(app, incident.windowFrom(), incident.windowTo());
       recordEvidence(incident, SPLUNK, OpspilotConstants.EVIDENCE_STATUS_OK, groups, null);
       log.info(
           "Incident {}: {} error group(s) stored from Splunk",
           incident.incidentId(),
           groups.size());
-    } catch (Exception exception) {
-      log.warn(
-          "Incident {}: Splunk evidence failed: {}", incident.incidentId(), exception.getMessage());
+    } catch (Exception e) {
+      log.warn("Incident {}: Splunk evidence failed: {}", incident.incidentId(), e.getMessage());
       recordEvidence(
-          incident,
-          SPLUNK,
-          OpspilotConstants.EVIDENCE_STATUS_FAILED,
-          List.of(),
-          exception.getMessage());
+          incident, SPLUNK, OpspilotConstants.EVIDENCE_STATUS_FAILED, List.of(), e.getMessage());
     }
   }
 
@@ -93,7 +82,7 @@ public class EvidenceService {
     } catch (JacksonException e) {
       summary = "{}";
     }
-    evidenceRepository.insert(
+    repository.insert(
         incident.incidentId(),
         source,
         status,
@@ -108,7 +97,7 @@ public class EvidenceService {
   /** Evidence is a summary kept for a limited time only. */
   @Scheduled(initialDelay = 60_000, fixedDelay = 86_400_000)
   void cleanup() {
-    int deleted = evidenceRepository.deleteOlderThan(retentionDays);
+    int deleted = repository.deleteOlderThan(retentionDays);
     if (deleted > 0) {
       log.info("Deleted {} evidence record(s) older than {} days", deleted, retentionDays);
     }
