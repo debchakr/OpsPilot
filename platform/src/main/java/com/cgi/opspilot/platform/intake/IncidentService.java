@@ -28,32 +28,32 @@ public class IncidentService {
     private final ApplicationEventPublisher events;
 
     @ApplicationModuleListener
-    void on(AnomalyConfirmed a) {
-        Instant from = a.at().minus(Duration.ofSeconds(Math.max(a.windowSeconds(), 60)));
-        Optional<Incident> active = incidents.findActive(a.applicationId(), a.type());
+    void onAnomalyConfirmed(AnomalyConfirmed anomalyConfirmed) {
+        Instant from = anomalyConfirmed.at().minus(Duration.ofSeconds(Math.max(anomalyConfirmed.windowSeconds(), 60)));
+        Optional<Incident> active = incidents.findActive(anomalyConfirmed.applicationId(), anomalyConfirmed.type());
         if (active.isPresent()) {
             boolean wasRecovered = "RECOVERED".equals(active.get().status());
-            incidents.touch(active.get().id(), a.reason());
+            incidents.touch(active.get().id(), anomalyConfirmed.reason());
             log.info("Anomaly repeated, incident {} reopened/updated", active.get().id());
             if (wasRecovered) {
-                events.publishEvent(new IncidentOpened(active.get().id(), a.applicationId(),
-                        a.type(), from, a.at()));
+                events.publishEvent(new IncidentOpened(active.get().id(), anomalyConfirmed.applicationId(),
+                        anomalyConfirmed.type(), from, anomalyConfirmed.at()));
             }
             return;
         }
-        Incident incident = incidents.insert(a.applicationId(), "spring-boot-admin",
-                a.type(), a.reason());
-        log.info("Incident {} opened for application {}", incident.id(), a.applicationId());
-        events.publishEvent(new IncidentOpened(incident.id(), a.applicationId(),
-                a.type(), from, a.at()));
+        Incident incident = incidents.insert(anomalyConfirmed.applicationId(), "spring-boot-admin",
+                anomalyConfirmed.type(), anomalyConfirmed.reason());
+        log.info("Incident {} opened for application {}", incident.id(), anomalyConfirmed.applicationId());
+        events.publishEvent(new IncidentOpened(incident.id(), anomalyConfirmed.applicationId(),
+                anomalyConfirmed.type(), from, anomalyConfirmed.at()));
     }
 
     @ApplicationModuleListener
-    void on(AnomalyCleared c) {
-        int changed = incidents.markRecovered(c.applicationId(), c.type());
+    void onAnomalyCleared(AnomalyCleared anomalyCleared) {
+        int changed = incidents.markRecovered(anomalyCleared.applicationId(), anomalyCleared.type());
         if (changed > 0) {
             log.info("Anomaly cleared, {} incident(s) for application {} marked RECOVERED",
-                    changed, c.applicationId());
+                    changed, anomalyCleared.applicationId());
         }
     }
 }

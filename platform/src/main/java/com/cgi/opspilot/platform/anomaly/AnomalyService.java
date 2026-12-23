@@ -29,33 +29,33 @@ public class AnomalyService {
 
     private final JdbcTemplate jdbc;
     private final ApplicationRepository applications;
-    private final ApplicationEventPublisher events;
+    private final ApplicationEventPublisher eventPublisher;
 
     @ApplicationModuleListener
-    void on(MetricEventReceived m) {
-        ApplicationEntity app = applications.findById(m.applicationId()).orElse(null);
-        if (app == null) {
-            log.warn("Metric reading ignored: application {} no longer exists", m.applicationId());
+    void onMetricEventReceived(MetricEventReceived metricEventReceived) {
+        ApplicationEntity application = applications.findById(metricEventReceived.applicationId()).orElse(null);
+        if (application == null) {
+            log.warn("Metric reading ignored: application {} no longer exists", metricEventReceived.applicationId());
             return;
         }
         List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT status, last_value FROM anomaly_state WHERE application_id = ?", m.applicationId());
+                "SELECT status, last_value FROM anomaly_state WHERE application_id = ?", metricEventReceived.applicationId());
 
         String status = "NORMAL";
         double delta = 0;
         if (rows.isEmpty()) {
             // First reading is the baseline: nothing to compare with yet.
             jdbc.update("INSERT INTO anomaly_state (application_id, status, last_value, last_at, last_delta) "
-                    + "VALUES (?, 'NORMAL', ?, ?, 0)", m.applicationId(), m.value(), Timestamp.from(m.at()));
-            log.info("Baseline stored for {}: {}", app.getName(), m.value());
+                    + "VALUES (?, 'NORMAL', ?, ?, 0)", metricEventReceived.applicationId(), metricEventReceived.value(), Timestamp.from(metricEventReceived.at()));
+            log.info("Baseline stored for {}: {}", application.getName(), metricEventReceived.value());
             return;
         }
         status = (String) rows.get(0).get("status");
         double last = ((Number) rows.get(0).get("last_value")).doubleValue();
         // A counter that went down means the application restarted: count from zero again.
-        delta = m.value() >= last ? m.value() - last : m.value();
+        delta = metricEventReceived.value() >= last ? metricEventReceived.value() - last : metricEventReceived.value();
 
-        int threshold = app.getErrorThreshold();
+        int threshold = application.getErrorThreshold();
         boolean breach = delta >= threshold;
 
         String newStatus = status;
@@ -65,17 +65,17 @@ public class AnomalyService {
             newStatus = "NORMAL";
         }
         jdbc.update("UPDATE anomaly_state SET status = ?, last_value = ?, last_at = ?, last_delta = ? "
-                + "WHERE application_id = ?", newStatus, m.value(), Timestamp.from(m.at()), delta, m.applicationId());
+                + "WHERE application_id = ?", newStatus, metricEventReceived.value(), Timestamp.from(metricEventReceived.at()), delta, metricEventReceived.applicationId());
 
         if (breach && "NORMAL".equals(status)) {
             String reason = String.format("%.0f new errors since the last reading (threshold %d, metric %s)",
-                    delta, threshold, m.metric());
-            log.warn("Anomaly confirmed for {}: {}", app.getName(), reason);
-            events.publishEvent(new AnomalyConfirmed(m.applicationId(), TYPE, reason,
-                    delta, threshold, app.getWindowSeconds(), m.at()));
+                    delta, threshold, metricEventReceived.metric());
+            log.warn("Anomaly confirmed for {}: {}", application.getName(), reason);
+            eventPublisher.publishEvent(new AnomalyConfirmed(metricEventReceived.applicationId(), TYPE, reason,
+                    delta, threshold, application.getWindowSeconds(), metricEventReceived.at()));
         } else if (!breach && "ANOMALY".equals(status)) {
-            log.info("Anomaly cleared for {}", app.getName());
-            events.publishEvent(new AnomalyCleared(m.applicationId(), TYPE, m.at()));
+            log.info("Anomaly cleared for {}", application.getName());
+            eventPublisher.publishEvent(new AnomalyCleared(metricEventReceived.applicationId(), TYPE, metricEventReceived.at()));
         }
     }
 }

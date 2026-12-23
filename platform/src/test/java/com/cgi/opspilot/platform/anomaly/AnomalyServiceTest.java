@@ -51,7 +51,7 @@ class AnomalyServiceTest {
     void firstReadingStoresAnApplicationBaselineWithoutAnAnomaly() {
         when(jdbc.queryForList(anyString(), eq(applicationId))).thenReturn(List.of());
 
-        service.on(new MetricEventReceived(applicationId, "errors", 10, at));
+        service.onMetricEventReceived(new MetricEventReceived(applicationId, "errors", 10, at));
 
         verify(jdbc).update("INSERT INTO anomaly_state (application_id, status, last_value, last_at, last_delta) "
                 + "VALUES (?, 'NORMAL', ?, ?, 0)", applicationId, 10.0, Timestamp.from(at));
@@ -63,7 +63,7 @@ class AnomalyServiceTest {
         when(jdbc.queryForList(anyString(), eq(applicationId)))
                 .thenReturn(List.of(Map.of("status", "NORMAL", "last_value", 10.0)));
 
-        service.on(new MetricEventReceived(applicationId, "errors", 13, at));
+        service.onMetricEventReceived(new MetricEventReceived(applicationId, "errors", 13, at));
 
         ArgumentCaptor<AnomalyConfirmed> event = ArgumentCaptor.forClass(AnomalyConfirmed.class);
         verify(events).publishEvent(event.capture());
@@ -78,7 +78,7 @@ class AnomalyServiceTest {
         when(jdbc.queryForList(anyString(), eq(applicationId)))
                 .thenReturn(List.of(Map.of("status", "ANOMALY", "last_value", 100.0)));
 
-        service.on(new MetricEventReceived(applicationId, "errors", 2, at));
+        service.onMetricEventReceived(new MetricEventReceived(applicationId, "errors", 2, at));
 
         verify(events).publishEvent(new AnomalyCleared(applicationId, AnomalyService.TYPE, at));
         verify(jdbc).update("UPDATE anomaly_state SET status = ?, last_value = ?, last_at = ?, last_delta = ? "
