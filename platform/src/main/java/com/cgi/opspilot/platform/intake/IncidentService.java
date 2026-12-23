@@ -37,14 +37,14 @@ public class IncidentService {
             log.info("Anomaly repeated, incident {} reopened/updated", active.get().id());
             if (wasRecovered) {
                 events.publishEvent(new IncidentOpened(active.get().id(), a.applicationId(),
-                        a.environmentId(), a.type(), from, a.at()));
+                        a.type(), from, a.at()));
             }
             return;
         }
-        Incident incident = incidents.insert(a.applicationId(), a.environmentId(), "spring-boot-admin",
+        Incident incident = incidents.insert(a.applicationId(), "spring-boot-admin",
                 a.type(), a.reason());
         log.info("Incident {} opened for application {}", incident.id(), a.applicationId());
-        events.publishEvent(new IncidentOpened(incident.id(), a.applicationId(), a.environmentId(),
+        events.publishEvent(new IncidentOpened(incident.id(), a.applicationId(),
                 a.type(), from, a.at()));
     }
 

@@ -16,12 +16,11 @@ public class AnomalyController {
 
     private final JdbcTemplate jdbc;
 
-    /** Current detection state of every environment: NORMAL or ANOMALY, last reading and last delta. */
+    /** Current detection state of every application: NORMAL or ANOMALY, last reading and last delta. */
     @GetMapping("/state")
     public List<Map<String, Object>> state() {
-        return jdbc.queryForList("SELECT s.environment_id, a.name AS application, e.name AS environment, "
-                + "s.status, s.last_value, s.last_delta, s.last_at, e.error_threshold "
-                + "FROM anomaly_state s JOIN environments e ON e.id = s.environment_id "
-                + "JOIN applications a ON a.id = e.application_id ORDER BY a.name, e.name");
+        return jdbc.queryForList("SELECT s.application_id, a.name AS application, "
+                + "s.status, s.last_value, s.last_delta, s.last_at, a.error_threshold "
+                + "FROM anomaly_state s JOIN applications a ON a.id = s.application_id ORDER BY a.name");
     }
 }
