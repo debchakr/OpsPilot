@@ -18,7 +18,7 @@ spring:
     events:
       jdbc:
         schema-initialization:
-          enabled: false      # event_publication is created by Flyway (V4)
+          enabled: false      # event_publication is managed by Flyway (V4, V8)
       republish-outstanding-events-on-restart: true
 
 management:
