@@ -25,11 +25,11 @@ class InvestigationRepository {
       String model,
       int knowledgeHits,
       String error) {
-    UUID id = UUID.randomUUID();
+    UUID InvestigationId = UUID.randomUUID();
     jdbc.update(
         "INSERT INTO investigations (id, incident_id, status, probable_cause, confidence, analysis, "
             + "model, knowledge_hits, error) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        id,
+        InvestigationId,
         incidentId,
         status,
         probableCause,
@@ -38,7 +38,7 @@ class InvestigationRepository {
         model,
         knowledgeHits,
         error == null ? null : (error.length() > 1000 ? error.substring(0, 1000) : error));
-    return id;
+    return InvestigationId;
   }
 
   List<InvestigationView> findAllInvestigationsByIncidentIdDesc(UUID incidentId) {

@@ -1,5 +1,6 @@
 package com.cgi.opspilot.platform.investigation;
 
+import com.cgi.opspilot.platform.OpspilotConstants;
 import com.cgi.opspilot.platform.events.EvidenceCollected;
 import com.cgi.opspilot.platform.events.InvestigationCompleted;
 import com.cgi.opspilot.platform.intake.Incident;
@@ -89,7 +90,7 @@ public class InvestigationService {
           incidentId,
           investigationRepository.insertInvestigation(
               incidentId,
-              "SKIPPED",
+                  OpspilotConstants.INVESTIGATION_STATUS_SKIPPED,
               null,
               null,
               "{}",
@@ -125,10 +126,10 @@ public class InvestigationService {
       if (!List.of("LOW", "MEDIUM", "HIGH").contains(confidence)) {
         confidence = "LOW";
       }
-      UUID id =
+      UUID InvestigationId =
           investigationRepository.insertInvestigation(
               incidentId,
-              "COMPLETED",
+              OpspilotConstants.INVESTIGATION_STATUS_COMPLETED,
               cause,
               confidence,
               mapper.writeValueAsString(json),
@@ -138,17 +139,17 @@ public class InvestigationService {
       log.info(
           "Incident {}: investigation {} completed (confidence {}, {} runbook hit(s))",
           incidentId,
-          id,
+          InvestigationId,
           confidence,
           hits.size());
-      completeInvestigation(incidentId, id);
+      completeInvestigation(incidentId, InvestigationId);
     } catch (Exception e) {
       log.warn("Incident {}: investigation failed: {}", incidentId, e.getMessage());
       completeInvestigation(
           incidentId,
           investigationRepository.insertInvestigation(
               incidentId,
-              "FAILED",
+                  OpspilotConstants.INVESTIGATION_STATUS_FAILED,
               null,
               null,
               "{}",

@@ -1,5 +1,6 @@
 package com.cgi.opspilot.platform.anomaly;
 
+import com.cgi.opspilot.platform.OpspilotConstants;
 import com.cgi.opspilot.platform.events.AnomalyCleared;
 import com.cgi.opspilot.platform.events.AnomalyConfirmed;
 import com.cgi.opspilot.platform.events.MetricEventReceived;
@@ -15,6 +16,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Service;
 
+import static com.cgi.opspilot.platform.OpspilotConstants.ANOMALY_STATUS_ANOMALY;
+import static com.cgi.opspilot.platform.OpspilotConstants.ANOMALY_STATUS_NORMAL;
+
 /**
  * Anomaly Detection owns the decision. Spring Boot Admin sends the cumulative error counter; the
  * number of new errors since the previous reading is compared with the environment's threshold.
@@ -24,24 +28,20 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class AnomalyService {
 
-  public static final String TYPE = "ERROR_SPIKE";
-  public static final String ANOMALY_STATUS_NORMAL = "NORMAL";
-  public static final String ANOMALY_STATUS_ANOMALY = "ANOMALY";
-
   private final JdbcTemplate jdbc;
   private final EnvironmentRepository environments;
   private final ApplicationEventPublisher events;
 
   @ApplicationModuleListener
-  void on(MetricEventReceived m) {
-    EnvironmentEntity env = environments.findById(m.environmentId()).orElse(null);
-    if (env == null) {
+  void on(MetricEventReceived metricEventReceived) {
+    EnvironmentEntity environmentEntity = environments.findById(metricEventReceived.environmentId()).orElse(null);
+    if (environmentEntity == null) {
       return;
     }
     List<Map<String, Object>> rows =
         jdbc.queryForList(
             "SELECT status, last_value FROM anomaly_state WHERE environment_id = ?",
-            m.environmentId());
+            metricEventReceived.environmentId());
 
     String status = ANOMALY_STATUS_NORMAL;
     double delta = 0;
@@ -50,19 +50,19 @@ public class AnomalyService {
       jdbc.update(
           "INSERT INTO anomaly_state (environment_id, status, last_value, last_at, last_delta) "
               + "VALUES (?, 'NORMAL', ?, ?, 0)",
-          m.environmentId(),
-          m.value(),
-          Timestamp.from(m.at()));
-      log.info("Baseline stored for {}: {}", env.getName(), m.value());
+          metricEventReceived.environmentId(),
+          metricEventReceived.value(),
+          Timestamp.from(metricEventReceived.at()));
+      log.info("Baseline stored for {}: {}", environmentEntity.getName(), metricEventReceived.value());
       return;
     }
 
     status = (String) rows.get(0).get("status");
     double last = ((Number) rows.get(0).get("last_value")).doubleValue();
 
-    delta = m.value() >= last ? m.value() - last : m.value();
+    delta = metricEventReceived.value() >= last ? metricEventReceived.value() - last : metricEventReceived.value();
 
-    int threshold = env.getErrorThreshold() > 0 ? env.getErrorThreshold() : 20;
+    int threshold = environmentEntity.getErrorThreshold() > 0 ? environmentEntity.getErrorThreshold() : 20;
     boolean breach = delta >= threshold;
 
     String newStatus = status;
@@ -75,30 +75,30 @@ public class AnomalyService {
         "UPDATE anomaly_state SET status = ?, last_value = ?, last_at = ?, last_delta = ? "
             + "WHERE environment_id = ?",
         newStatus,
-        m.value(),
-        Timestamp.from(m.at()),
+        metricEventReceived.value(),
+        Timestamp.from(metricEventReceived.at()),
         delta,
-        m.environmentId());
+        metricEventReceived.environmentId());
 
     if (breach && ANOMALY_STATUS_NORMAL.equals(status)) {
       String reason =
           String.format(
               "%.0f new errors since the last reading (threshold %d, metric %s)",
-              delta, threshold, m.metric());
-      log.warn("Anomaly confirmed for {}: {}", env.getName(), reason);
+              delta, threshold, metricEventReceived.metric());
+      log.warn("Anomaly confirmed for {}: {}", environmentEntity.getName(), reason);
       events.publishEvent(
           new AnomalyConfirmed(
-              m.applicationId(),
-              m.environmentId(),
-              TYPE,
+              metricEventReceived.applicationId(),
+              metricEventReceived.environmentId(),
+              OpspilotConstants.ANOMALY_TYPE,
               reason,
               delta,
               threshold,
-              env.getWindowSeconds(),
-              m.at()));
+              environmentEntity.getWindowSeconds(),
+              metricEventReceived.at()));
     } else if (!breach && ANOMALY_STATUS_ANOMALY.equals(status)) {
-      log.info("Anomaly cleared for {}", env.getName());
-      events.publishEvent(new AnomalyCleared(m.applicationId(), m.environmentId(), TYPE, m.at()));
+      log.info("Anomaly cleared for {}", environmentEntity.getName());
+      events.publishEvent(new AnomalyCleared(metricEventReceived.applicationId(), metricEventReceived.environmentId(), TYPE, metricEventReceived.at()));
     }
   }
 
