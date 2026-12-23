@@ -120,7 +120,6 @@ class ApplicationApiIT extends IntegrationTestBase {
         var result = mvc.perform(MockMvcRequestBuilders.get("/applications")).andExpect(status().isOk());
         var actualApplications = mapper.readTree(result.andReturn().getResponse().getContentAsString());
         assertThat(actualApplications.isArray()).isTrue();
-        // The list endpoint does not guarantee order, so normalize it before the strict comparison.
         var sortedApplications = StreamSupport.stream(actualApplications.spliterator(), false)
                 .sorted(Comparator.comparing(application -> application.path("name").asString()))
                 .toList();

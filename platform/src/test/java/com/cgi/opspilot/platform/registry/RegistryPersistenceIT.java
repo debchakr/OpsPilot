@@ -10,10 +10,6 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * The registry's repository and migrated schema without HTTP in between: the JPA mapping
- * (checked by {@code ddl-auto: validate} at start-up), constraints and cascades.
- */
 class RegistryPersistenceIT extends IntegrationTestBase {
 
     @Autowired
