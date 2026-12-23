@@ -40,6 +40,14 @@ Other runs without a key (including fork PRs, which cannot access repository sec
 be slow or rate-limited; scan errors fail CI rather than silently bypassing the check.
 CI caches the vulnerability database after successful runs and checks for updates on subsequent runs.
 
+OWASP suppression rules are maintained in `dependency-check-suppressions.xml` at the repository
+root and apply to both CI and local Maven scans. The temporary exception for PR #59 suppresses
+only `CVE-2026-144292` and `CVE-2026-140391` for `pkg:javascript/DOMPurify@3.4.17`,
+bundled with Swagger UI 5.36.0. It expires on January 22, 2027 (UTC); these findings have
+not been verified as false positives. Review or remove the exception when updating Swagger UI
+and before expiry. Keep future exceptions scoped to specific dependency versions and CVEs,
+with a documented reason and expiry; all other findings retain the existing CVSS threshold.
+
 Dependabot configuration in `.github/dependabot.yml` opens weekly version-update PRs
 for all Maven modules, GitHub Actions, Dockerfile images, and Docker Compose images.
 Enable **Dependency graph**, **Dependabot alerts**,
