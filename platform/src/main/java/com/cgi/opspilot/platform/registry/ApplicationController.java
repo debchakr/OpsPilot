@@ -1,6 +1,9 @@
 package com.cgi.opspilot.platform.registry;
 
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -12,61 +15,58 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.ResponseEntity;
 
+import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/applications")
+@RequestMapping("/applications")
+@Tag(name = "Applications", description = "Application resources and monitoring settings")
+@ApiResponse(responseCode = "400", description = "Invalid request")
 public class ApplicationController {
 
-    private final ApplicationRepository repository;
+  private final ApplicationService applicationService;
 
-    @GetMapping
-    public List<ApplicationEntity> list() {
-        return repository.findAll();
-    }
+  @GetMapping
+  @Operation(summary = "List applications")
+  public List<ApplicationResponse> list() {
+    return applicationService.findAll();
+  }
 
-    @GetMapping("/{id}")
-    public ApplicationEntity get(@PathVariable UUID id) {
-        return find(id);
-    }
+  @GetMapping("/{id}")
+  @Operation(summary = "Get an application")
+  @ApiResponse(responseCode = "404", description = "Application not found")
+  public ApplicationResponse get(@PathVariable UUID id) {
+    return applicationService.findById(id);
+  }
 
-    @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public ApplicationEntity create(@Valid @RequestBody ApplicationRequest request) {
-        if (repository.existsByName(request.name())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Application already exists: " + request.name());
-        }
-        ApplicationEntity app = new ApplicationEntity();
-        apply(app, request);
-        return repository.save(app);
-    }
+  @PostMapping
+  @Operation(summary = "Create an application")
+  @ApiResponse(responseCode = "201", description = "Application created")
+  @ApiResponse(responseCode = "409", description = "Application name already exists")
+  public ResponseEntity<ApplicationResponse> create(@Valid @RequestBody ApplicationRequest request) {
+    ApplicationResponse application = applicationService.createApplication(request);
+    return ResponseEntity.created(URI.create("/applications/" + application.id())).body(application);
+  }
 
-    @PutMapping("/{id}")
-    public ApplicationEntity update(@PathVariable UUID id, @Valid @RequestBody ApplicationRequest request) {
-        ApplicationEntity app = find(id);
-        apply(app, request);
-        return repository.save(app);
-    }
+  @PutMapping("/{id}")
+  @Operation(summary = "Replace an application", description = "Omitted optional settings are cleared or reset to their defaults.")
+  @ApiResponse(responseCode = "404", description = "Application not found")
+  @ApiResponse(responseCode = "409", description = "Application name already exists")
+  public ApplicationResponse update(
+      @PathVariable UUID id, @Valid @RequestBody ApplicationRequest request) {
+    return applicationService.updateApplication(id, request);
+  }
 
-    @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable UUID id) {
-        repository.delete(find(id));
-    }
-
-    private ApplicationEntity find(UUID id) {
-        return repository.findById(id).orElseThrow(
-                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found: " + id));
-    }
-
-    private void apply(ApplicationEntity app, ApplicationRequest r) {
-        app.setName(r.name());
-        app.setDescription(r.description());
-        app.setOwnerTeam(r.ownerTeam());
-        app.setRunbookUrl(r.runbookUrl());
-    }
+  @DeleteMapping("/{id}")
+  @Operation(summary = "Delete an application")
+  @ApiResponse(responseCode = "204", description = "Application deleted")
+  @ApiResponse(responseCode = "404", description = "Application not found")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void delete(@PathVariable UUID id) {
+    applicationService.deleteApplication(id);
+  }
 }

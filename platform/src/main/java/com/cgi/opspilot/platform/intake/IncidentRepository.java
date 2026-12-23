@@ -20,7 +20,6 @@ public class IncidentRepository {
         return new Incident(
                 rs.getObject("id", UUID.class),
                 rs.getObject("application_id", UUID.class),
-                rs.getObject("environment_id", UUID.class),
                 rs.getString("source"),
                 rs.getString("type"),
                 rs.getString("status"),
@@ -34,10 +33,10 @@ public class IncidentRepository {
 
     private final JdbcTemplate jdbc;
 
-    public Incident insert(UUID applicationId, UUID environmentId, String source, String type, String summary) {
+    public Incident insert(UUID applicationId, String source, String type, String summary) {
         UUID id = UUID.randomUUID();
-        jdbc.update("INSERT INTO incidents (id, application_id, environment_id, source, type, summary) "
-                + "VALUES (?, ?, ?, ?, ?, ?)", id, applicationId, environmentId, source, type, truncate(summary));
+        jdbc.update("INSERT INTO incidents (id, application_id, source, type, summary) "
+                + "VALUES (?, ?, ?, ?, ?)", id, applicationId, source, type, truncate(summary));
         return find(id).orElseThrow();
     }
 

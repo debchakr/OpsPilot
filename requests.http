@@ -1,43 +1,41 @@
-### OpsPilot step 6 (VS Code REST Client / IntelliJ HTTP client)
+### OpsPilot application resources (VS Code REST Client / IntelliJ HTTP client)
 
-### 1. Dry run a registration (nothing is saved; calls the health endpoint)
-POST http://localhost:8090/api/registrations/validate
+### 1. Create an application
+POST http://localhost:8090/applications
 Content-Type: application/json
 
 {
-  "application": {"name": "billing-service", "description": "Billing API", "ownerTeam": "payments",
-                  "criticality": "HIGH", "notificationTargets": ["payments-oncall@example.com"]},
-  "environments": [{"name": "DEV", "baseUrl": "http://localhost:8082", "springBootAdminName": "billing-service",
-                    "errorThreshold": 3, "windowSeconds": 300}]
+  "name": "orders-service",
+  "description": "Orders API",
+  "ownerTeam": "orders",
+  "gitUrl": "https://github.com/acme/orders-service.git",
+  "criticality": "HIGH",
+  "enabled": true,
+  "errorThreshold": 3,
+  "windowSeconds": 300
 }
 
-### 2. Register
-POST http://localhost:8090/api/registrations
+### 2. List applications and read a resource (copy the created id into appId)
+GET http://localhost:8090/applications
+
+###
+GET http://localhost:8090/applications/{{appId}}
+
+### 3. Replace an application and disable monitoring (omitted settings reset)
+PUT http://localhost:8090/applications/{{appId}}
 Content-Type: application/json
 
 {
-  "application": {"name": "billing-service", "description": "Billing API", "ownerTeam": "payments",
-                  "criticality": "HIGH", "notificationTargets": ["payments-oncall@example.com"]},
-  "environments": [{"name": "DEV", "baseUrl": "http://localhost:8082", "springBootAdminName": "billing-service",
-                    "errorThreshold": 3, "windowSeconds": 300}]
+  "name": "orders-service",
+  "gitUrl": "https://github.com/acme/orders-service.git",
+  "errorThreshold": 3,
+  "enabled": false
 }
 
-### 3. List applications, read one registration, pause monitoring
-GET http://localhost:8090/api/applications
+### 4. Generated OpenAPI (Swagger UI: http://localhost:8090/swagger-ui.html)
+GET http://localhost:8090/v3/api-docs
 
-###
-GET http://localhost:8090/api/registrations/{{appId}}
-
-###
-PATCH http://localhost:8090/api/applications/{{appId}}/status
-Content-Type: application/json
-
-{"monitoring": "PAUSED"}
-
-### 4. Test an environment connection (health or metrics)
-GET http://localhost:8090/api/applications/{{appId}}/environments/{{envId}}/test/health
-
-### 5. Simulate what Spring Boot Admin sends (send twice: baseline, then a rise of 5)
+### 5. Simulate Spring Boot Admin (set enabled true first; metric is required; send twice)
 POST http://localhost:8090/api/events/spring-admin
 Content-Type: application/json
 
@@ -61,8 +59,11 @@ GET http://localhost:8090/api/incidents/{{incidentId}}
 ###
 GET http://localhost:8090/api/incidents/{{incidentId}}/evidence
 
-### 7. Splunk troubleshooting for one environment
-GET http://localhost:8090/api/evidence/splunk-diagnose/{{envId}}
+### 7. Splunk troubleshooting for one application
+GET http://localhost:8090/api/applications/{{appId}}/evidence/splunk-diagnose
 
 ### 8. Close an incident by hand
 POST http://localhost:8090/api/incidents/{{incidentId}}/close
+
+### 9. Delete an application and its dependent data
+DELETE http://localhost:8090/applications/{{appId}}

@@ -8,8 +8,6 @@ import com.cgi.opspilot.platform.knowledge.KnowledgeHit;
 import com.cgi.opspilot.platform.knowledge.KnowledgeService;
 import com.cgi.opspilot.platform.registry.ApplicationEntity;
 import com.cgi.opspilot.platform.registry.ApplicationRepository;
-import com.cgi.opspilot.platform.registry.EnvironmentEntity;
-import com.cgi.opspilot.platform.registry.EnvironmentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import tools.jackson.databind.JsonNode;
@@ -50,7 +48,6 @@ public class InvestigationService {
     private final InvestigationRepository repository;
     private final IncidentRepository incidents;
     private final ApplicationRepository applications;
-    private final EnvironmentRepository environments;
     private final KnowledgeService knowledge;
     private final LlmClient llm;
     private final ObjectMapper mapper;
@@ -87,9 +84,7 @@ public class InvestigationService {
         List<KnowledgeHit> hits = relevantKnowledge(incident, evidence);
         String applicationName = applications.findById(incident.applicationId())
                 .map(ApplicationEntity::getName).orElse("unknown");
-        String environmentName = incident.environmentId() == null ? "unknown"
-                : environments.findById(incident.environmentId()).map(EnvironmentEntity::getName).orElse("unknown");
-        String user = buildUserPrompt(incident, applicationName, environmentName, evidence, hits);
+        String user = buildUserPrompt(incident, applicationName, evidence, hits);
 
         try {
             String answer = llm.chatJson(SYSTEM_PROMPT, user);
@@ -152,12 +147,11 @@ public class InvestigationService {
         }
     }
 
-    private String buildUserPrompt(Incident incident, String application, String environment,
+    private String buildUserPrompt(Incident incident, String application,
                                    List<Map<String, Object>> evidence, List<KnowledgeHit> hits) {
         StringBuilder p = new StringBuilder();
         p.append("INCIDENT\n")
                 .append("application: ").append(application).append('\n')
-                .append("environment: ").append(environment).append('\n')
                 .append("type: ").append(incident.type()).append('\n')
                 .append("status: ").append(incident.status()).append('\n')
                 .append("summary: ").append(incident.summary()).append('\n')
