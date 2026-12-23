@@ -27,23 +27,23 @@ public class EvidenceService {
 
   public static final String SPLUNK = "splunk";
 
-  private final ApplicationRepository applications;
-  private final SplunkEvidenceClient splunk;
-  private final EvidenceRepository repository;
+  private final ApplicationRepository applicationRepository;
+  private final SplunkEvidenceClient splunkEvidenceClient;
+  private final EvidenceRepository evidenceRepository;
   private final ObjectMapper mapper;
-  private final ApplicationEventPublisher events;
+  private final ApplicationEventPublisher eventPublisher;
 
   @Value("${opspilot.retention-days:30}")
   private final int retentionDays;
 
   @ApplicationModuleListener
-  void on(IncidentOpened incident) {
-    ApplicationEntity app = applications.findById(incident.applicationId()).orElse(null);
+  void onIncidentOpened(IncidentOpened incident) {
+    ApplicationEntity app = applicationRepository.findById(incident.applicationId()).orElse(null);
     if (app == null) {
       log.warn("Incident {}: application no longer exists", incident.incidentId());
       return;
     }
-    if (!splunk.enabled()) {
+    if (!splunkEvidenceClient.enabled()) {
       recordEvidence(
           incident,
           SPLUNK,
@@ -53,7 +53,7 @@ public class EvidenceService {
       return;
     }
     try {
-      List<ErrorGroup> groups = splunk.errorGroups(app, incident.windowFrom(), incident.windowTo());
+      List<ErrorGroup> groups = splunkEvidenceClient.errorGroups(app, incident.windowFrom(), incident.windowTo());
       recordEvidence(incident, SPLUNK, OpspilotConstants.EVIDENCE_STATUS_OK, groups, null);
       log.info(
           "Incident {}: {} error group(s) stored from Splunk",
@@ -82,7 +82,7 @@ public class EvidenceService {
     } catch (JacksonException e) {
       summary = "{}";
     }
-    repository.insert(
+    evidenceRepository.insert(
         incident.incidentId(),
         source,
         status,
@@ -90,14 +90,14 @@ public class EvidenceService {
         summary,
         incident.windowFrom(),
         incident.windowTo());
-    events.publishEvent(
+    eventPublisher.publishEvent(
         new EvidenceCollected(incident.incidentId(), source, status, groups.size()));
   }
 
   /** Evidence is a summary kept for a limited time only. */
   @Scheduled(initialDelay = 60_000, fixedDelay = 86_400_000)
   void cleanup() {
-    int deleted = repository.deleteOlderThan(retentionDays);
+    int deleted = evidenceRepository.deleteOlderThan(retentionDays);
     if (deleted > 0) {
       log.info("Deleted {} evidence record(s) older than {} days", deleted, retentionDays);
     }
