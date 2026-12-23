@@ -124,15 +124,37 @@ class ApplicationApiIT extends IntegrationTestBase {
                 .sorted(Comparator.comparing(application -> application.path("name").asString()))
                 .toList();
 
-        JSONAssert.assertEquals("""
+        String expectedJson = """
                 [
-                  %s,
-                  %s
+                  {
+                    "id": "%s",
+                    "name": "orders",
+                    "description": null,
+                    "ownerTeam": null,
+                    "gitUrl": null,
+                    "createdAt": "%s",
+                    "criticality": "MEDIUM",
+                    "enabled": true,
+                    "errorThreshold": 20,
+                    "windowSeconds": 300
+                  },
+                  {
+                    "id": "%s",
+                    "name": "payments",
+                    "description": null,
+                    "ownerTeam": null,
+                    "gitUrl": null,
+                    "createdAt": "%s",
+                    "criticality": "MEDIUM",
+                    "enabled": true,
+                    "errorThreshold": 20,
+                    "windowSeconds": 300
+                  }
                 ]
-                """.formatted(
-                        defaultApplication(orders.getId(), "orders", createdAt.toString()),
-                        defaultApplication(payments.getId(), "payments", createdAt.toString())),
-                mapper.writeValueAsString(sortedApplications), JSONCompareMode.STRICT);
+                """.formatted(orders.getId(), createdAt, payments.getId(), createdAt);
+        String actualJson = mapper.writeValueAsString(sortedApplications);
+
+        JSONAssert.assertEquals(expectedJson, actualJson, JSONCompareMode.STRICT);
     }
 
     @Test
