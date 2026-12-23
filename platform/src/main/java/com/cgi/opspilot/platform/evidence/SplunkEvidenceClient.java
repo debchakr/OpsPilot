@@ -1,6 +1,6 @@
 package com.cgi.opspilot.platform.evidence;
 
-import com.cgi.opspilot.platform.registry.ApplicationEntity;
+import com.cgi.opspilot.platform.registry.ApplicationDetails;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -57,13 +57,13 @@ public class SplunkEvidenceClient {
     }
 
     /** Top error groups for the application in the window, masked. */
-    public List<ErrorGroup> errorGroups(ApplicationEntity app, Instant from, Instant to) {
+    public List<ErrorGroup> errorGroups(ApplicationDetails app, Instant from, Instant to) {
         String body = run(groupSearch(app), from, to);
         return parse(body);
     }
 
     /** For troubleshooting: the SPL that is sent, and what Splunk answers over the last 24 hours. */
-    public Map<String, Object> diagnose(ApplicationEntity app) {
+    public Map<String, Object> diagnose(ApplicationDetails app) {
         Map<String, Object> out = new LinkedHashMap<>();
         Instant to = Instant.now();
         Instant from = to.minus(Duration.ofHours(24));
@@ -77,7 +77,7 @@ public class SplunkEvidenceClient {
         } catch (Exception e) {
             out.put("searchError", e.getMessage());
         }
-        String discovery = "search index=* source=*" + app.getName() + "* | head 3 | fields _time, index, source, sourcetype";
+        String discovery = "search index=* source=*" + app.name() + "* | head 3 | fields _time, index, source, sourcetype";
         out.put("discoverySearch", discovery);
         try {
             out.put("discoveryRawSample", abbreviate(run(discovery, from, to), 1500));
@@ -87,8 +87,8 @@ public class SplunkEvidenceClient {
         return out;
     }
 
-    String groupSearch(ApplicationEntity app) {
-        String base = "search index=" + config.getIndex() + " source=\"*" + app.getName() + ".log\"";
+    String groupSearch(ApplicationDetails app) {
+        String base = "search index=" + config.getIndex() + " source=\"*" + app.name() + ".log\"";
         // Spring Boot log line: "2026-01-01 10:00:00.000 ERROR 123 --- [thread] c.x.Logger : message"
         return base
                 + " | rex field=_raw \"\\sERROR\\s+\\d+\\s+---\\s+(?:\\[[^\\]]*\\]\\s+)+(?<logger>\\S+)\\s*:\\s+(?<msg>.*)\""

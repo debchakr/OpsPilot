@@ -3,8 +3,8 @@ package com.cgi.opspilot.platform.anomaly;
 import com.cgi.opspilot.platform.events.AnomalyCleared;
 import com.cgi.opspilot.platform.events.AnomalyConfirmed;
 import com.cgi.opspilot.platform.events.MetricEventReceived;
-import com.cgi.opspilot.platform.registry.ApplicationEntity;
-import com.cgi.opspilot.platform.registry.ApplicationRepository;
+import com.cgi.opspilot.platform.registry.ApplicationDetails;
+import com.cgi.opspilot.platform.registry.ApplicationLookup;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,7 +32,7 @@ import static org.mockito.Mockito.when;
 class AnomalyServiceTest {
 
     @Mock private JdbcTemplate jdbc;
-    @Mock private ApplicationRepository applications;
+    @Mock private ApplicationLookup applications;
     @Mock private ApplicationEventPublisher events;
 
     private final UUID applicationId = UUID.randomUUID();
@@ -41,8 +41,7 @@ class AnomalyServiceTest {
 
     @BeforeEach
     void setUp() {
-        ApplicationEntity app = ApplicationEntity.builder().id(applicationId).name("orders")
-                .errorThreshold(3).windowSeconds(120).build();
+        ApplicationDetails app = new ApplicationDetails(applicationId, "orders", true, 3, 120);
         when(applications.findById(applicationId)).thenReturn(Optional.of(app));
         service = new AnomalyService(jdbc, applications, events);
     }

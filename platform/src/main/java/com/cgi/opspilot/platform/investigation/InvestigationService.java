@@ -6,8 +6,8 @@ import com.cgi.opspilot.platform.intake.Incident;
 import com.cgi.opspilot.platform.intake.IncidentRepository;
 import com.cgi.opspilot.platform.knowledge.KnowledgeHit;
 import com.cgi.opspilot.platform.knowledge.KnowledgeService;
-import com.cgi.opspilot.platform.registry.ApplicationEntity;
-import com.cgi.opspilot.platform.registry.ApplicationRepository;
+import com.cgi.opspilot.platform.registry.ApplicationDetails;
+import com.cgi.opspilot.platform.registry.ApplicationLookup;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import tools.jackson.databind.JsonNode;
@@ -47,7 +47,7 @@ public class InvestigationService {
     private final InvestigationProperties config;
     private final InvestigationRepository repository;
     private final IncidentRepository incidents;
-    private final ApplicationRepository applications;
+    private final ApplicationLookup applications;
     private final KnowledgeService knowledge;
     private final LlmClient llm;
     private final ObjectMapper mapper;
@@ -83,7 +83,7 @@ public class InvestigationService {
 
         List<KnowledgeHit> hits = relevantKnowledge(incident, evidence);
         String applicationName = applications.findById(incident.applicationId())
-                .map(ApplicationEntity::getName).orElse("unknown");
+                .map(ApplicationDetails::name).orElse("unknown");
         String user = buildUserPrompt(incident, applicationName, evidence, hits);
 
         try {

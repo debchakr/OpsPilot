@@ -2,8 +2,6 @@ package com.cgi.opspilot.platform.intake;
 
 import com.cgi.opspilot.platform.events.MetricEventReceived;
 import com.cgi.opspilot.platform.TestcontainersConfiguration;
-import com.cgi.opspilot.platform.registry.ApplicationEntity;
-import com.cgi.opspilot.platform.registry.ApplicationRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
@@ -27,23 +25,20 @@ class MetricEventModuleTests {
     EventIntakeController intake;
 
     @Autowired
-    ApplicationRepository applications;
-
-    @Autowired
     JdbcTemplate jdbc;
 
     @Test
     void intakePublishesReadingAndAnomalyStoresBaseline(Scenario scenario) {
-        ApplicationEntity application = applications.save(ApplicationEntity.builder()
-                .name("metric-event-test-" + UUID.randomUUID()).build());
-        UUID applicationId = application.getId();
+        UUID applicationId = UUID.randomUUID();
+        String applicationName = "metric-event-test-" + applicationId;
+        jdbc.update("INSERT INTO applications (id, name) VALUES (?, ?)", applicationId, applicationName);
 
         Instant at = Instant.parse("2026-01-01T12:00:00Z");
         MetricEventRequest reading = new MetricEventRequest(
-                application.getName(), "logback.events", 42.0, at);
+                applicationName, "logback.events", 42.0, at);
 
         scenario.stimulate(() -> intake.springAdmin(reading))
-                .andCleanup(() -> applications.deleteById(applicationId))
+                .andCleanup(() -> jdbc.update("DELETE FROM applications WHERE id = ?", applicationId))
                 .andWaitAtMost(Duration.ofSeconds(10))
                 .andWaitForStateChange(() -> jdbc.query(
                         "SELECT 1 FROM anomaly_state "

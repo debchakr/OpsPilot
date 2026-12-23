@@ -1,6 +1,8 @@
 package com.cgi.opspilot.platform.registry;
 
 import com.cgi.opspilot.platform.IntegrationTestBase;
+import com.cgi.opspilot.platform.registry.internal.ApplicationEntity;
+import com.cgi.opspilot.platform.registry.internal.ApplicationRepository;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.skyscreamer.jsonassert.JSONAssert;

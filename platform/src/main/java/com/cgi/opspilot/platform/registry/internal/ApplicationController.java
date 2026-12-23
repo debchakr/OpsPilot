@@ -1,4 +1,4 @@
-package com.cgi.opspilot.platform.registry;
+package com.cgi.opspilot.platform.registry.internal;
 
 import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
@@ -40,7 +40,7 @@ public class ApplicationController {
   @Operation(summary = "Get an application")
   @ApiResponse(responseCode = "404", description = "Application not found")
   public ApplicationResponse get(@PathVariable UUID id) {
-    return applicationService.findById(id);
+    return applicationService.getApplication(id);
   }
 
   @PostMapping

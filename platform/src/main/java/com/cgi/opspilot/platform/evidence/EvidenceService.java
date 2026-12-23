@@ -2,8 +2,8 @@ package com.cgi.opspilot.platform.evidence;
 
 import com.cgi.opspilot.platform.events.EvidenceCollected;
 import com.cgi.opspilot.platform.events.IncidentOpened;
-import com.cgi.opspilot.platform.registry.ApplicationEntity;
-import com.cgi.opspilot.platform.registry.ApplicationRepository;
+import com.cgi.opspilot.platform.registry.ApplicationDetails;
+import com.cgi.opspilot.platform.registry.ApplicationLookup;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import tools.jackson.core.JacksonException;
@@ -27,7 +27,7 @@ public class EvidenceService {
 
     public static final String SPLUNK = "splunk";
 
-    private final ApplicationRepository applications;
+    private final ApplicationLookup applications;
     private final SplunkEvidenceClient splunk;
     private final EvidenceRepository repository;
     private final ObjectMapper mapper;
@@ -37,7 +37,7 @@ public class EvidenceService {
 
     @ApplicationModuleListener
     void on(IncidentOpened incident) {
-        ApplicationEntity app = applications.findById(incident.applicationId()).orElse(null);
+        ApplicationDetails app = applications.findById(incident.applicationId()).orElse(null);
         if (app == null) {
             log.warn("Incident {}: application no longer exists", incident.incidentId());
             return;
