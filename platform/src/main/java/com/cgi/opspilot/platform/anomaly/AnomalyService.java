@@ -3,8 +3,8 @@ package com.cgi.opspilot.platform.anomaly;
 import com.cgi.opspilot.platform.events.AnomalyCleared;
 import com.cgi.opspilot.platform.events.AnomalyConfirmed;
 import com.cgi.opspilot.platform.events.MetricEventReceived;
-import com.cgi.opspilot.platform.registry.ApplicationEntity;
-import com.cgi.opspilot.platform.registry.ApplicationRepository;
+import com.cgi.opspilot.platform.registry.ApplicationDetails;
+import com.cgi.opspilot.platform.registry.ApplicationLookup;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -28,12 +28,12 @@ public class AnomalyService {
     public static final String TYPE = "ERROR_SPIKE";
 
     private final JdbcTemplate jdbc;
-    private final ApplicationRepository applications;
+    private final ApplicationLookup applications;
     private final ApplicationEventPublisher eventPublisher;
 
     @ApplicationModuleListener
     void onMetricEventReceived(MetricEventReceived metricEventReceived) {
-        ApplicationEntity application = applications.findById(metricEventReceived.applicationId()).orElse(null);
+        ApplicationDetails application = applications.findById(metricEventReceived.applicationId()).orElse(null);
         if (application == null) {
             log.warn("Metric reading ignored: application {} no longer exists", metricEventReceived.applicationId());
             return;
@@ -47,7 +47,7 @@ public class AnomalyService {
             // First reading is the baseline: nothing to compare with yet.
             jdbc.update("INSERT INTO anomaly_state (application_id, status, last_value, last_at, last_delta) "
                     + "VALUES (?, 'NORMAL', ?, ?, 0)", metricEventReceived.applicationId(), metricEventReceived.value(), Timestamp.from(metricEventReceived.at()));
-            log.info("Baseline stored for {}: {}", application.getName(), metricEventReceived.value());
+            log.info("Baseline stored for {}: {}", application.name(), metricEventReceived.value());
             return;
         }
         status = (String) rows.get(0).get("status");
@@ -55,7 +55,7 @@ public class AnomalyService {
         // A counter that went down means the application restarted: count from zero again.
         delta = metricEventReceived.value() >= last ? metricEventReceived.value() - last : metricEventReceived.value();
 
-        int threshold = application.getErrorThreshold();
+        int threshold = application.errorThreshold();
         boolean breach = delta >= threshold;
 
         String newStatus = status;
@@ -70,11 +70,11 @@ public class AnomalyService {
         if (breach && "NORMAL".equals(status)) {
             String reason = String.format("%.0f new errors since the last reading (threshold %d, metric %s)",
                     delta, threshold, metricEventReceived.metric());
-            log.warn("Anomaly confirmed for {}: {}", application.getName(), reason);
+            log.warn("Anomaly confirmed for {}: {}", application.name(), reason);
             eventPublisher.publishEvent(new AnomalyConfirmed(metricEventReceived.applicationId(), TYPE, reason,
-                    delta, threshold, application.getWindowSeconds(), metricEventReceived.at()));
+                    delta, threshold, application.windowSeconds(), metricEventReceived.at()));
         } else if (!breach && "ANOMALY".equals(status)) {
-            log.info("Anomaly cleared for {}", application.getName());
+            log.info("Anomaly cleared for {}", application.name());
             eventPublisher.publishEvent(new AnomalyCleared(metricEventReceived.applicationId(), TYPE, metricEventReceived.at()));
         }
     }

@@ -1,16 +1,19 @@
-package com.cgi.opspilot.platform.registry;
+package com.cgi.opspilot.platform.registry.internal;
 
+import com.cgi.opspilot.platform.registry.ApplicationDetails;
+import com.cgi.opspilot.platform.registry.ApplicationLookup;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
-public class ApplicationService {
+public class ApplicationService implements ApplicationLookup {
 
     private final ApplicationRepository applicationRepository;
 
@@ -25,8 +28,20 @@ public class ApplicationService {
     }
 
     @Transactional(readOnly = true)
-    public ApplicationResponse findById(UUID id) {
+    public ApplicationResponse getApplication(UUID id) {
         return toResponse(findEntityById(id));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<ApplicationDetails> findById(UUID id) {
+        return applicationRepository.findById(id).map(this::toDetails);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<ApplicationDetails> findByName(String name) {
+        return applicationRepository.findByName(name).map(this::toDetails);
     }
 
     private ApplicationEntity findEntityById(UUID id) {
@@ -37,6 +52,11 @@ public class ApplicationService {
     public ApplicationResponse updateApplication(UUID id, ApplicationRequest request) {
         ApplicationEntity application = buildApplication(findEntityById(id).toBuilder(), request);
         return toResponse(applicationRepository.saveAndFlush(application));
+    }
+
+    private ApplicationDetails toDetails(ApplicationEntity application) {
+        return new ApplicationDetails(application.getId(), application.getName(), application.isEnabled(),
+                application.getErrorThreshold(), application.getWindowSeconds());
     }
 
     private ApplicationResponse toResponse(ApplicationEntity application) {

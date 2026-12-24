@@ -1,5 +1,10 @@
 package com.cgi.opspilot.platform.registry;
 
+import com.cgi.opspilot.platform.registry.internal.ApplicationController;
+import com.cgi.opspilot.platform.registry.internal.ApplicationControllerAdvice;
+import com.cgi.opspilot.platform.registry.internal.ApplicationEntity;
+import com.cgi.opspilot.platform.registry.internal.ApplicationRepository;
+import com.cgi.opspilot.platform.registry.internal.ApplicationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;

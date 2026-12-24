@@ -1,4 +1,4 @@
-package com.cgi.opspilot.platform.registry;
+package com.cgi.opspilot.platform.registry.internal;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

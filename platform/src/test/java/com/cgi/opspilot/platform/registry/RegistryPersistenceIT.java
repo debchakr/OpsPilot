@@ -1,6 +1,8 @@
 package com.cgi.opspilot.platform.registry;
 
 import com.cgi.opspilot.platform.IntegrationTestBase;
+import com.cgi.opspilot.platform.registry.internal.ApplicationEntity;
+import com.cgi.opspilot.platform.registry.internal.ApplicationRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -14,6 +16,24 @@ class RegistryPersistenceIT extends IntegrationTestBase {
 
     @Autowired
     private ApplicationRepository applications;
+
+    @Autowired
+    private ApplicationLookup applicationLookup;
+
+    @Test
+    void publicLookupApiFindsApplicationsByIdAndExactNameAndReportsMissingApplications() {
+        ApplicationEntity saved = applications.saveAndFlush(ApplicationEntity.builder()
+                .name("orders").enabled(false).errorThreshold(3).windowSeconds(120).build());
+        ApplicationDetails expected = new ApplicationDetails(saved.getId(), "orders", false, 3, 120);
+
+        assertThat(applicationLookup.findById(saved.getId())).get()
+                .isEqualTo(expected);
+        assertThat(applicationLookup.findByName("orders")).get()
+                .isEqualTo(expected);
+        assertThat(applicationLookup.findById(UUID.randomUUID())).isEmpty();
+        assertThat(applicationLookup.findByName("Orders")).isEmpty();
+        assertThat(applicationLookup.findByName("missing")).isEmpty();
+    }
 
     @Test
     void freshInstallCreatesOnlyTheCurrentSchemaInOneMigration() {
