@@ -5,5 +5,4 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 @EnableConfigurationProperties(SplunkProperties.class)
-class EvidenceConfig {
-}
+class EvidenceConfig {}

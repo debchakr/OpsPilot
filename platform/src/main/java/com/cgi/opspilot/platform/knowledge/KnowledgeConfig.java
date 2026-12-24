@@ -5,5 +5,4 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 @EnableConfigurationProperties(KnowledgeProperties.class)
-class KnowledgeConfig {
-}
+class KnowledgeConfig {}
