@@ -1,6 +1,6 @@
 package com.cgi.opspilot.platform.investigation;
 
-import com.cgi.opspilot.platform.events.EvidenceCollected;
+import com.cgi.opspilot.platform.evidence.EvidenceCollected;
 import com.cgi.opspilot.platform.events.InvestigationCompleted;
 import com.cgi.opspilot.platform.intake.Incident;
 import com.cgi.opspilot.platform.intake.IncidentRepository;

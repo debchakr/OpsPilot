@@ -1,10 +1,9 @@
-package com.cgi.opspilot.platform.evidence;
+package com.cgi.opspilot.platform.evidence.internal;
 
 import org.springframework.stereotype.Component;
 
 import java.util.regex.Pattern;
 
-/** Removes obvious secrets and personal data before anything is stored or sent to an AI model. */
 @Component
 public class SensitiveDataMasker {
 
@@ -21,13 +20,13 @@ public class SensitiveDataMasker {
         if (text == null || text.isEmpty()) {
             return "";
         }
-        String t = JWT.matcher(text).replaceAll("[TOKEN]");
-        t = BEARER.matcher(t).replaceAll("$1 [TOKEN]");
-        t = KEY_VALUE.matcher(t).replaceAll("$1$2[MASKED]");
-        t = EMAIL.matcher(t).replaceAll("[EMAIL]");
-        t = IBAN.matcher(t).replaceAll("[IBAN]");
-        t = LONG_NUMBER.matcher(t).replaceAll("[NUMBER]");
-        t = IPV4.matcher(t).replaceAll("[IP]");
-        return t;
+        String maskedText = JWT.matcher(text).replaceAll("[TOKEN]");
+        maskedText = BEARER.matcher(maskedText).replaceAll("$1 [TOKEN]");
+        maskedText = KEY_VALUE.matcher(maskedText).replaceAll("$1$2[MASKED]");
+        maskedText = EMAIL.matcher(maskedText).replaceAll("[EMAIL]");
+        maskedText = IBAN.matcher(maskedText).replaceAll("[IBAN]");
+        maskedText = LONG_NUMBER.matcher(maskedText).replaceAll("[NUMBER]");
+        maskedText = IPV4.matcher(maskedText).replaceAll("[IP]");
+        return maskedText;
     }
 }
