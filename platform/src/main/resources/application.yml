@@ -18,7 +18,7 @@ spring:
     events:
       jdbc:
         schema-initialization:
-          enabled: false      # event_publication is managed by Flyway (V4, V8)
+          enabled: false      # event_publication is created by Flyway (V1)
       republish-outstanding-events-on-restart: true
 
 management:
@@ -27,11 +27,11 @@ management:
       exposure:
         include: health,info
 
+springdoc:
+  paths-to-match: /applications,/applications/**
+
 opspilot:
-  seed-sample-data: true      # registers the two sample apps on first start
   retention-days: 30          # evidence summaries older than this are deleted daily
-  anomaly:
-    default-threshold: 20     # used when an environment sets no errorThreshold
   knowledge:
     embedding-url: http://localhost:11434
     embedding-model: nomic-embed-text

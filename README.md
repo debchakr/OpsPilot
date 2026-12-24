@@ -40,6 +40,14 @@ Other runs without a key (including fork PRs, which cannot access repository sec
 be slow or rate-limited; scan errors fail CI rather than silently bypassing the check.
 CI caches the vulnerability database after successful runs and checks for updates on subsequent runs.
 
+OWASP suppression rules are maintained in `dependency-check-suppressions.xml` at the repository
+root and apply to both CI and local Maven scans. The temporary exception for PR #59 suppresses
+only `CVE-2026-144292` and `CVE-2026-140391` for `pkg:javascript/DOMPurify@3.4.17`,
+bundled with Swagger UI 5.36.0. It expires on January 22, 2027 (UTC); these findings have
+not been verified as false positives. Review or remove the exception when updating Swagger UI
+and before expiry. Keep future exceptions scoped to specific dependency versions and CVEs,
+with a documented reason and expiry; all other findings retain the existing CVSS threshold.
+
 Dependabot configuration in `.github/dependabot.yml` opens weekly version-update PRs
 for all Maven modules, GitHub Actions, Dockerfile images, and Docker Compose images.
 Enable **Dependency graph**, **Dependabot alerts**,
@@ -89,29 +97,75 @@ Modules inside `platform` (one package each, they talk only through events in `e
 
 | Module    | What it does | Endpoints |
 |-----------|--------------|-----------|
-| registry  | Applications, environments, thresholds, self-registration | `/api/registrations` (POST, `/validate`, GET/PUT `/{appId}`), `/api/applications...`, `PATCH /api/applications/{id}/status`, `GET .../environments/{envId}/test/{health\|metrics}` |
+| registry  | Application resources with single-environment settings and a Git repository URL | `GET/POST /applications`, `GET/PUT/DELETE /applications/{id}` |
 | intake    | Receives readings, opens/closes incidents | `POST /api/events/spring-admin`, `GET /api/incidents`, `GET /api/incidents/{id}`, `POST /api/incidents/{id}/close` |
 | anomaly   | Decides: new errors since last reading >= threshold | `GET /api/anomalies/state` |
-| evidence  | After an incident opens: Splunk grouped error summary, masked, stored | `GET /api/incidents/{id}/evidence`, `GET /api/evidence/splunk-diagnose/{envId}` |
+| evidence  | After an incident opens: Splunk grouped error summary, masked, stored | `GET /api/incidents/{id}/evidence`, `GET /api/applications/{id}/evidence/splunk-diagnose` |
+
+Registry's controller, advice, service implementation, entity, repository, exception, and HTTP request/response records live in
+`registry.internal`, which Spring Modulith excludes from the module's public API.
+Other platform modules look up applications by ID or name through the public `ApplicationLookup` interface,
+which returns immutable `ApplicationDetails` records containing identity and monitoring settings.
+The JPA entity and repository remain internal; HTTP request/response records are separate from this module API.
+`registry.internal.ApplicationService` implements the lookup interface and handles application management.
 
 Flow: Spring Boot Admin (every 5 min, raw error counter) -> `POST /api/events/spring-admin` -> `MetricEventReceived`
 -> Anomaly Detection -> `AnomalyConfirmed` -> Intake opens ONE incident per application -> `IncidentOpened`
 -> Evidence Collection reads Splunk (only now) -> `EvidenceCollected`. Nothing is read from Splunk before an anomaly.
 When the error count stops rising, `AnomalyCleared` closes the incident.
 
-The first reading of an environment is only a baseline; an anomaly needs a second reading. A counter that drops
+The first reading of an application is only a baseline; an anomaly needs a second reading. A counter that drops
 (application restart) is treated as counting from zero. Threshold = new errors between two readings
-(`errorThreshold`, default 20, per environment).
+(`errorThreshold`, default 20, per application).
+
+### Application resource API and Swagger
+
+Applications have one environment and expose `name`, `description`, `ownerTeam`, `gitUrl`,
+`criticality`, `enabled`, `errorThreshold`, and `windowSeconds`, plus read-only `id` and `createdAt`.
+`gitUrl` replaces `runbookUrl` and accepts a Git repository URL (including SSH URLs); it is metadata,
+not an automatic repository import. There are no registration or environment resources/endpoints.
+Creating an application requires only `name`. The application name must match the name registered
+with Spring Boot Admin; there is no separate SBA name or application-level connection configuration.
+Configure `opspilot.watcher.metric-name` and `opspilot.watcher.metric-tag` in Spring Boot Admin instead.
+Every reading sent to `POST /api/events/spring-admin` must include a nonblank `metric`.
+Application endpoints accept the `ApplicationRequest` model and return immutable `ApplicationResponse`
+models (or a list of them). The service maps persistence entities to response models; `ApplicationEntity`
+is not part of the HTTP or OpenAPI contract.
+Application requests and responses are immutable records with Lombok `builder()`/`toBuilder()`.
+Application creation and replacement use builders rather than setters. The JPA entity exposes
+getters only; its protected no-argument constructor and non-final fields are reserved for persistence.
+POST returns 201 with a `Location` header. PUT replaces all writable settings, resetting omitted
+values to defaults or null. `enabled` is the only monitoring switch: it defaults to `true`;
+set it to `false` to ignore readings and back to `true` to resume processing.
+`errorThreshold` controls anomaly detection; `windowSeconds` controls the evidence lookback window,
+not the SBA polling interval. Splunk searches use the global configured index and the log source
+`*<application-name>.log`; per-application SPL overrides are not supported.
+
+Generated documentation for `ApplicationController` is available at
+http://localhost:8090/swagger-ui.html, with OpenAPI JSON at http://localhost:8090/v3/api-docs
+and YAML at http://localhost:8090/v3/api-docs.yaml.
+
+Flyway uses a fresh-install baseline, `V1__initial_schema.sql`. It creates `applications`
+with application metadata, the `enabled` flag, anomaly settings and `git_url`, application-based `anomaly_state`
+and `incidents`, `evidence_records`, `knowledge_documents`, `knowledge_chunks`, `investigations`,
+and the Spring Modulith 2.x `event_publication` table. The pgvector extension and vector index
+are included. There are no environment or obsolete raw-collection tables.
+
+**This baseline replaces the old migration history; it is not an in-place upgrade.**
+Use an empty PostgreSQL database/schema. For an existing installation, back up any data you need,
+stop the old platform, and point `DB_URL` at a new empty database (or explicitly recreate a
+disposable development schema). Do not use Flyway repair or baseline-on-migrate to bypass the
+old history: that would not create the new schema. No existing databases are reset automatically.
 
 ### Run
 
 1. `docker compose up -d` in `docker/` (Postgres + Splunk) as before.
 2. `mvn -q -DskipTests install`, then start platform (8090), spring-boot-admin (8080) and the sample apps.
-3. Flyway applies `V4__modulith_design.sql` (new columns, `anomaly_state`, `evidence_records`, `event_publication`).
+3. On an empty database, Flyway applies `V1__initial_schema.sql`; Hibernate validates the result.
 4. While testing, set `opspilot.watcher.interval-ms: 15000` in `spring-boot-admin/.../application.yml`
    and register your app with a low `errorThreshold` (e.g. 3). Then call `http://localhost:8082/chaos/error` 4+ times.
 5. `GET /api/incidents?status=OPEN`, then `GET /api/incidents/{id}/evidence`.
-6. If evidence has 0 groups: `GET /api/evidence/splunk-diagnose/{envId}` shows the SPL sent and Splunk's answer.
+6. If evidence has 0 groups: `GET /api/applications/{id}/evidence/splunk-diagnose` shows the SPL sent and Splunk's answer.
 
 See `requests.http` for ready-made calls. Run `mvn -pl platform test` to execute `ModularityTests`
 (checks module boundaries and cycles).
@@ -119,8 +173,8 @@ See `requests.http` for ready-made calls. Run `mvn -pl platform test` to execute
 ### Known limits of this step
 - Not compiled or run by the author (no Maven Central access in the build sandbox): expect to fix small compile errors.
 - Azure DevOps event endpoint, Knowledge/Vector, Investigation and Notification/Approval are not built yet (Phases 3+).
-- The old raw log collector was removed; its tables (`health_checks`, `metric_samples`, `log_events`) are unused.
-- The Splunk grouping query assumes the Spring Boot default log pattern; set `logSearch` per environment to change the base search.
+- The old raw log collector and its tables (`health_checks`, `metric_samples`, `log_events`) are not included.
+- The Splunk grouping query assumes the Spring Boot default log pattern and application-named log files.
 - Spring Modulith event registry (`event_publication`) is the part most likely to need adjustment for your exact Modulith version.
 
 ---
@@ -193,19 +247,17 @@ New module `platform` (port 8090): Spring Boot + JPA + Flyway + Postgres.
        docker compose up postgres
 
 2. Run `com.cgi.opspilot.platform.PlatformApplication` (from IntelliJ, no arguments needed).
-   Flyway creates the schema on first start and seeds the two sample apps.
+   Flyway creates the schema on first start. Create the applications using the resource API.
 3. Run orders-service on 8082 and payments-service on 8083 as in Step 1.
 
 ## Try it
 
 Use `requests.http` (IntelliJ's built-in HTTP client) or curl:
 
-    curl localhost:8090/api/applications
-    curl localhost:8090/api/applications/<appId>/environments
-    curl localhost:8090/api/applications/<appId>/environments/<envId>/probe
+    curl localhost:8090/applications
+    curl localhost:8090/applications/<appId>
 
-The probe calls the real actuator health endpoint of the registered environment.
-Stop orders-service and probe again: the status changes to UNREACHABLE.
+Use Swagger UI or `requests.http` to configure the application and its monitoring settings.
 
 ## Database
 
@@ -247,7 +299,7 @@ without touching the rest of the platform. Collected data older than 7 days is d
    Settings > Add Data > Monitor > Files & Directories, path `/opt/app-logs`, source type `Custom > spring_boot_log`,
    index `main`.
 4. Start Admin (8081), orders-service (8082), payments-service (8083), then the platform (8090).
-   Flyway applies `V2__collection.sql`.
+   This is the historical collector flow; the current initial schema does not include its tables.
 
 ## Try it
 
@@ -267,8 +319,8 @@ Then wait up to 30 s (or call `POST /api/collection/run`) and open, with ids fro
 `opspilot.collection.*` controls interval, retention and the Splunk connection.
 `insecure-tls: true` accepts Splunk's self-signed certificate and is for local development ONLY.
 For a real Splunk, set `insecure-tls: false`, use a read-only service account and keep the password in a secret store.
-To override the search per environment, set `logSearch` when creating the environment
-(an SPL string starting with `search`).
+The current platform uses its global Splunk index and application-named log files rather than
+per-environment search overrides.
 
 ---
 
