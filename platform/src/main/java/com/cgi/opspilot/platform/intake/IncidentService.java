@@ -1,7 +1,7 @@
 package com.cgi.opspilot.platform.intake;
 
-import com.cgi.opspilot.platform.events.AnomalyCleared;
-import com.cgi.opspilot.platform.events.AnomalyConfirmed;
+import com.cgi.opspilot.platform.anomaly.AnomalyCleared;
+import com.cgi.opspilot.platform.anomaly.AnomalyConfirmed;
 import com.cgi.opspilot.platform.events.IncidentOpened;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
