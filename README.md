@@ -102,6 +102,13 @@ Modules inside `platform` (one package each, they talk only through events in `e
 | anomaly   | Decides: new errors since last reading >= threshold | `GET /api/anomalies/state` |
 | evidence  | After an incident opens: Splunk grouped error summary, masked, stored | `GET /api/incidents/{id}/evidence`, `GET /api/applications/{id}/evidence/splunk-diagnose` |
 
+Registry's controller, advice, service implementation, entity, repository, exception, and HTTP request/response records live in
+`registry.internal`, which Spring Modulith excludes from the module's public API.
+Other platform modules look up applications by ID or name through the public `ApplicationLookup` interface,
+which returns immutable `ApplicationDetails` records containing identity and monitoring settings.
+The JPA entity and repository remain internal; HTTP request/response records are separate from this module API.
+`registry.internal.ApplicationService` implements the lookup interface and handles application management.
+
 Flow: Spring Boot Admin (every 5 min, raw error counter) -> `POST /api/events/spring-admin` -> `MetricEventReceived`
 -> Anomaly Detection -> `AnomalyConfirmed` -> Intake opens ONE incident per application -> `IncidentOpened`
 -> Evidence Collection reads Splunk (only now) -> `EvidenceCollected`. Nothing is read from Splunk before an anomaly.

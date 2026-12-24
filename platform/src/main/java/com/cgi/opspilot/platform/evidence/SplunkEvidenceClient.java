@@ -1,6 +1,6 @@
 package com.cgi.opspilot.platform.evidence;
 
-import com.cgi.opspilot.platform.registry.ApplicationEntity;
+import com.cgi.opspilot.platform.registry.ApplicationDetails;
 import jakarta.annotation.PostConstruct;
 import java.net.Socket;
 import java.net.URI;
@@ -159,16 +159,25 @@ public class SplunkEvidenceClient {
       throw new IllegalStateException(
           "Cannot reach Splunk at " + config.getBaseUrl() + ": " + e.getMessage(), e);
     }
+<<<<<<< HEAD
     if (response.statusCode() != 200) {
       throw new IllegalStateException(
           "Splunk returned HTTP "
               + response.statusCode()
               + ": "
               + abbreviate(response.body(), 200));
+=======
+
+    /** Top error groups for the application in the window, masked. */
+    public List<ErrorGroup> errorGroups(ApplicationDetails app, Instant from, Instant to) {
+        String body = run(groupSearch(app), from, to);
+        return parse(body);
+>>>>>>> main
     }
     return response.body();
   }
 
+<<<<<<< HEAD
   private static String text(JsonNode node, String field) {
     JsonNode v = node.get(field);
     return v == null || v.isNull() ? "" : v.asString();
@@ -179,9 +188,35 @@ public class SplunkEvidenceClient {
       return Instant.ofEpochMilli((long) (Double.parseDouble(epochSeconds) * 1000)).toString();
     } catch (Exception e) {
       return epochSeconds;
+=======
+    /** For troubleshooting: the SPL that is sent, and what Splunk answers over the last 24 hours. */
+    public Map<String, Object> diagnose(ApplicationDetails app) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        Instant to = Instant.now();
+        Instant from = to.minus(Duration.ofHours(24));
+        String search = groupSearch(app);
+        out.put("index", config.getIndex());
+        out.put("search", search);
+        try {
+            String body = run(search, from, to);
+            out.put("groupsFound", parse(body).size());
+            out.put("rawSample", abbreviate(body, 1500));
+        } catch (Exception e) {
+            out.put("searchError", e.getMessage());
+        }
+        String discovery = "search index=* source=*" + app.name() + "* | head 3 | fields _time, index, source, sourcetype";
+        out.put("discoverySearch", discovery);
+        try {
+            out.put("discoveryRawSample", abbreviate(run(discovery, from, to), 1500));
+        } catch (Exception e) {
+            out.put("discoveryError", e.getMessage());
+        }
+        return out;
+>>>>>>> main
     }
   }
 
+<<<<<<< HEAD
   private static String enc(String v) {
     return URLEncoder.encode(v, StandardCharsets.UTF_8);
   }
@@ -189,6 +224,17 @@ public class SplunkEvidenceClient {
   private static String abbreviate(String v, int max) {
     if (v == null) {
       return "";
+=======
+    String groupSearch(ApplicationDetails app) {
+        String base = "search index=" + config.getIndex() + " source=\"*" + app.name() + ".log\"";
+        // Spring Boot log line: "2026-01-01 10:00:00.000 ERROR 123 --- [thread] c.x.Logger : message"
+        return base
+                + " | rex field=_raw \"\\sERROR\\s+\\d+\\s+---\\s+(?:\\[[^\\]]*\\]\\s+)+(?<logger>\\S+)\\s*:\\s+(?<msg>.*)\""
+                + " | where isnotnull(msg)"
+                + " | eval msg=substr(replace(msg,\"\\d+\",\"<n>\"),1,200)"
+                + " | stats count min(_time) as first_seen max(_time) as last_seen first(_raw) as sample by logger, msg"
+                + " | sort - count | head " + config.getMaxGroups();
+>>>>>>> main
     }
     return v.length() <= max ? v : v.substring(0, max) + "...";
   }

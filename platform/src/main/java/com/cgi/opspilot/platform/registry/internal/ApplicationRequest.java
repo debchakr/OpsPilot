@@ -1,4 +1,4 @@
-package com.cgi.opspilot.platform.registry;
+package com.cgi.opspilot.platform.registry.internal;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;

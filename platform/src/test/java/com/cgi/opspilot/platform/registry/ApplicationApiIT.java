@@ -5,6 +5,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.cgi.opspilot.platform.IntegrationTestBase;
+import com.cgi.opspilot.platform.registry.internal.ApplicationEntity;
+import com.cgi.opspilot.platform.registry.internal.ApplicationRepository;
 import com.jayway.jsonpath.JsonPath;
 import java.time.Instant;
 import java.util.Comparator;

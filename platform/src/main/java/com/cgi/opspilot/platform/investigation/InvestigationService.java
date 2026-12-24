@@ -7,8 +7,22 @@ import com.cgi.opspilot.platform.intake.Incident;
 import com.cgi.opspilot.platform.intake.IncidentRepository;
 import com.cgi.opspilot.platform.knowledge.KnowledgeHit;
 import com.cgi.opspilot.platform.knowledge.KnowledgeService;
+<<<<<<< HEAD
 import com.cgi.opspilot.platform.registry.ApplicationEntity;
 import com.cgi.opspilot.platform.registry.ApplicationRepository;
+=======
+import com.cgi.opspilot.platform.registry.ApplicationDetails;
+import com.cgi.opspilot.platform.registry.ApplicationLookup;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.modulith.events.ApplicationModuleListener;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Service;
+
+>>>>>>> main
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -45,6 +59,7 @@ public class InvestigationService {
                "runbooks": array of titles from RUNBOOK EXCERPTS you relied on (empty if none).
             """;
 
+<<<<<<< HEAD
   private final InvestigationProperties investigationProperties;
   private final InvestigationRepository investigationRepository;
   private final IncidentRepository incidentRepository;
@@ -53,6 +68,16 @@ public class InvestigationService {
   private final LlmClient llm;
   private final ObjectMapper mapper;
   private final ApplicationEventPublisher eventPublisher;
+=======
+    private final InvestigationProperties config;
+    private final InvestigationRepository repository;
+    private final IncidentRepository incidents;
+    private final ApplicationLookup applications;
+    private final KnowledgeService knowledge;
+    private final LlmClient llm;
+    private final ObjectMapper mapper;
+    private final ApplicationEventPublisher events;
+>>>>>>> main
 
   @ApplicationModuleListener
   void onEvidenceCollected(EvidenceCollected e) {
@@ -152,6 +177,7 @@ public class InvestigationService {
     return investigationRepository.findAllInvestigationsByIncidentIdDesc(incidentId);
   }
 
+<<<<<<< HEAD
   private void completeInvestigation(UUID incidentId, UUID investigationId) {
     String status =
         investigationRepository.findAllInvestigationsByIncidentIdDesc(incidentId).stream()
@@ -161,6 +187,12 @@ public class InvestigationService {
             .orElse("UNKNOWN");
     eventPublisher.publishEvent(new InvestigationCompleted(incidentId, investigationId, status));
   }
+=======
+        List<KnowledgeHit> hits = relevantKnowledge(incident, evidence);
+        String applicationName = applications.findById(incident.applicationId())
+                .map(ApplicationDetails::name).orElse("unknown");
+        String user = buildUserPrompt(incident, applicationName, evidence, hits);
+>>>>>>> main
 
   private List<KnowledgeHit> relevantKnowledge(
       Incident incident, List<Map<String, Object>> evidence) {

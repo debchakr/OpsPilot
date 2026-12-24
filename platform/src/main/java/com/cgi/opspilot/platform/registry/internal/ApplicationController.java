@@ -1,15 +1,14 @@
 package com.cgi.opspilot.platform.registry;
 
+import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -38,6 +37,8 @@ public class ApplicationController {
   @GetMapping("/{applicationId}")
   @Operation(summary = "Get an application")
   @ApiResponse(responseCode = "404", description = "Application not found")
+  public ApplicationResponse get(@PathVariable UUID id) {
+    return applicationService.getApplication(id);
   public ApplicationResponse findApplication(@PathVariable UUID applicationId) {
     return applicationService.findById(applicationId);
   }

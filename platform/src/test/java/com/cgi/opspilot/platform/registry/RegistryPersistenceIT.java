@@ -1,5 +1,17 @@
 package com.cgi.opspilot.platform.registry;
 
+<<<<<<< HEAD
+=======
+import com.cgi.opspilot.platform.IntegrationTestBase;
+import com.cgi.opspilot.platform.registry.internal.ApplicationEntity;
+import com.cgi.opspilot.platform.registry.internal.ApplicationRepository;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
+
+import java.util.UUID;
+
+>>>>>>> main
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -13,6 +25,7 @@ class RegistryPersistenceIT extends IntegrationTestBase {
 
   @Autowired private ApplicationRepository applications;
 
+<<<<<<< HEAD
   @Test
   void freshInstallCreatesOnlyTheCurrentSchemaInOneMigration() {
     assertThat(
@@ -23,6 +36,32 @@ class RegistryPersistenceIT extends IntegrationTestBase {
     assertThat(
             jdbc.queryForList(
                 """
+=======
+    @Autowired
+    private ApplicationLookup applicationLookup;
+
+    @Test
+    void publicLookupApiFindsApplicationsByIdAndExactNameAndReportsMissingApplications() {
+        ApplicationEntity saved = applications.saveAndFlush(ApplicationEntity.builder()
+                .name("orders").enabled(false).errorThreshold(3).windowSeconds(120).build());
+        ApplicationDetails expected = new ApplicationDetails(saved.getId(), "orders", false, 3, 120);
+
+        assertThat(applicationLookup.findById(saved.getId())).get()
+                .isEqualTo(expected);
+        assertThat(applicationLookup.findByName("orders")).get()
+                .isEqualTo(expected);
+        assertThat(applicationLookup.findById(UUID.randomUUID())).isEmpty();
+        assertThat(applicationLookup.findByName("Orders")).isEmpty();
+        assertThat(applicationLookup.findByName("missing")).isEmpty();
+    }
+
+    @Test
+    void freshInstallCreatesOnlyTheCurrentSchemaInOneMigration() {
+        assertThat(jdbc.queryForList(
+                "SELECT version FROM flyway_schema_history WHERE success AND version IS NOT NULL", String.class))
+                .containsExactly("1");
+        assertThat(jdbc.queryForList("""
+>>>>>>> main
                 SELECT table_name FROM information_schema.tables
                 WHERE table_schema = current_schema() AND table_type = 'BASE TABLE'
                 """,

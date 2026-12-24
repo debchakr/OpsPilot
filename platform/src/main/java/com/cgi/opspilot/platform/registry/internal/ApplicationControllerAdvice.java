@@ -1,4 +1,4 @@
-package com.cgi.opspilot.platform.registry;
+package com.cgi.opspilot.platform.registry.internal;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;

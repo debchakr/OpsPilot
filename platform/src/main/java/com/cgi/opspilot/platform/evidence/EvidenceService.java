@@ -3,9 +3,14 @@ package com.cgi.opspilot.platform.evidence;
 import com.cgi.opspilot.platform.OpspilotConstants;
 import com.cgi.opspilot.platform.events.EvidenceCollected;
 import com.cgi.opspilot.platform.events.IncidentOpened;
+<<<<<<< HEAD
 import com.cgi.opspilot.platform.registry.ApplicationEntity;
 import com.cgi.opspilot.platform.registry.ApplicationRepository;
 import java.util.List;
+=======
+import com.cgi.opspilot.platform.registry.ApplicationDetails;
+import com.cgi.opspilot.platform.registry.ApplicationLookup;
+>>>>>>> main
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,6 +32,7 @@ public class EvidenceService {
 
   public static final String SPLUNK = "splunk";
 
+<<<<<<< HEAD
   private final ApplicationRepository applicationRepository;
   private final SplunkEvidenceClient splunkEvidenceClient;
   private final EvidenceRepository evidenceRepository;
@@ -42,6 +48,35 @@ public class EvidenceService {
     if (app == null) {
       log.warn("Incident {}: application no longer exists", incident.incidentId());
       return;
+=======
+    private final ApplicationLookup applications;
+    private final SplunkEvidenceClient splunk;
+    private final EvidenceRepository repository;
+    private final ObjectMapper mapper;
+    private final ApplicationEventPublisher events;
+    @Value("${opspilot.retention-days:30}")
+    private final int retentionDays;
+
+    @ApplicationModuleListener
+    void on(IncidentOpened incident) {
+        ApplicationDetails app = applications.findById(incident.applicationId()).orElse(null);
+        if (app == null) {
+            log.warn("Incident {}: application no longer exists", incident.incidentId());
+            return;
+        }
+        if (!splunk.enabled()) {
+            record(incident, SPLUNK, "SKIPPED", List.of(), "Splunk is disabled (opspilot.splunk.enabled=false)");
+            return;
+        }
+        try {
+            List<ErrorGroup> groups = splunk.errorGroups(app, incident.windowFrom(), incident.windowTo());
+            record(incident, SPLUNK, "OK", groups, null);
+            log.info("Incident {}: {} error group(s) stored from Splunk", incident.incidentId(), groups.size());
+        } catch (Exception e) {
+            log.warn("Incident {}: Splunk evidence failed: {}", incident.incidentId(), e.getMessage());
+            record(incident, SPLUNK, "FAILED", List.of(), e.getMessage());
+        }
+>>>>>>> main
     }
     if (!splunkEvidenceClient.enabled()) {
       recordEvidence(
