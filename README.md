@@ -93,13 +93,13 @@ The root `lombok.config` preserves Spring `@Value` annotations on generated cons
 
 ## Step 6: Modulith platform (Phases 1 and 2)
 
-Modules inside `platform` (one package each, they talk only through events in `events`):
+Modules inside `platform` (one package each, they communicate through public events and module APIs):
 
 | Module    | What it does | Endpoints |
 |-----------|--------------|-----------|
 | registry  | Application resources with single-environment settings and a Git repository URL | `GET/POST /applications`, `GET/PUT/DELETE /applications/{id}` |
 | intake    | Receives readings, opens/closes incidents | `POST /api/events/spring-admin`, `GET /api/incidents`, `GET /api/incidents/{id}`, `POST /api/incidents/{id}/close` |
-| anomaly   | Decides: new errors since last reading >= threshold | `GET /api/anomalies/state` |
+| anomaly   | Decides: new errors since last reading >= threshold | None (event-driven) |
 | evidence  | After an incident opens: Splunk grouped error summary, masked, stored | `GET /api/incidents/{id}/evidence`, `GET /api/applications/{id}/evidence/splunk-diagnose` |
 
 Registry's controller, advice, service implementation, entity, repository, exception, and HTTP request/response records live in
@@ -108,6 +108,12 @@ Other platform modules look up applications by ID or name through the public `Ap
 which returns immutable `ApplicationDetails` records containing identity and monitoring settings.
 The JPA entity and repository remain internal; HTTP request/response records are separate from this module API.
 `registry.internal.ApplicationService` implements the lookup interface and handles application management.
+
+Anomaly exposes `AnomalyConfirmed` and `AnomalyCleared` from the `anomaly` package.
+Its detection service, typed `AnomalyState` record, and `AnomalyStateRepository` live in `anomaly.internal`,
+outside the module's public API. The repository owns persistence; the service coordinates readings and uses
+small, intent-revealing methods for new-error calculation, status decisions, and event publication.
+Other shared events remain in `events`.
 
 Flow: Spring Boot Admin (every 5 min, raw error counter) -> `POST /api/events/spring-admin` -> `MetricEventReceived`
 -> Anomaly Detection -> `AnomalyConfirmed` -> Intake opens ONE incident per application -> `IncidentOpened`
