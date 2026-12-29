@@ -99,11 +99,11 @@ The root `lombok.config` preserves Spring `@Value` annotations on generated cons
 
 ## Step 6: Modulith platform (Phases 1 and 2)
 
-See [Platform module documentation](platform/docs/README.md) for all six modules,
+See [opspilot-app module documentation](opspilot-app/docs/README.md) for all six modules,
 their boundaries and event flow, generated PlantUML diagrams, and regeneration instructions.
 The shared `events` package is excluded from module detection, not from event processing.
 
-Modules inside `platform` (one package each, they communicate through public events and module APIs):
+Modules inside `opspilot-app` (one package each, they communicate through public events and module APIs):
 
 | Module    | What it does | Endpoints |
 |-----------|--------------|-----------|
@@ -114,7 +114,7 @@ Modules inside `platform` (one package each, they communicate through public eve
 
 Registry's controller, advice, service implementation, entity, repository, exception, and HTTP request/response records live in
 `registry.internal`, which Spring Modulith excludes from the module's public API.
-Other platform modules look up applications by ID or name through the public `ApplicationLookup` interface,
+Other opspilot-app modules look up applications by ID or name through the public `ApplicationLookup` interface,
 which returns immutable `ApplicationDetails` records containing identity and monitoring settings.
 The JPA entity and repository remain internal; HTTP request/response records are separate from this module API.
 `registry.internal.ApplicationService` implements the lookup interface and handles application management.
@@ -175,21 +175,21 @@ are included. There are no environment or obsolete raw-collection tables.
 
 **This baseline replaces the old migration history; it is not an in-place upgrade.**
 Use an empty PostgreSQL database/schema. For an existing installation, back up any data you need,
-stop the old platform, and point `DB_URL` at a new empty database (or explicitly recreate a
+stop the old opspilot-app, and point `DB_URL` at a new empty database (or explicitly recreate a
 disposable development schema). Do not use Flyway repair or baseline-on-migrate to bypass the
 old history: that would not create the new schema. No existing databases are reset automatically.
 
 ### Run
 
 1. `docker compose up -d` in `docker/` (Postgres + Splunk) as before.
-2. `mvn -q -DskipTests install`, then start platform (8090), spring-boot-admin (8080) and the sample apps.
+2. `mvn -q -DskipTests install`, then start opspilot-app (8090), opspilot-sba-server (8080) and the sample apps.
 3. On an empty database, Flyway applies `V1__initial_schema.sql`; Hibernate validates the result.
-4. While testing, set `opspilot.watcher.interval-ms: 15000` in `spring-boot-admin/.../application.yml`
+4. While testing, set `opspilot.watcher.interval-ms: 15000` in `opspilot-sba-server/.../application.yml`
    and register your app with a low `errorThreshold` (e.g. 3). Then call `http://localhost:8082/chaos/error` 4+ times.
-5. `GET /api/incidents?status=OPEN` shows opened incidents. Evidence is collected automatically and stored in `evidence_records`.
-6. Check platform logs for evidence collection counts or Splunk failures; there is no evidence diagnostic HTTP endpoint.
+5. `GET /incidents?status=OPEN` shows opened incidents. Evidence is collected automatically and stored in `evidence_records`.
+6. Check opspilot-app logs for evidence collection counts or Splunk failures; there is no evidence diagnostic HTTP endpoint.
 
-See `requests.http` for ready-made calls. Run `mvn -pl platform test` to execute `ModularityTests`
+See `requests.http` for ready-made calls. Run `mvn -pl opspilot-app test` to execute `ModularityTests`
 (checks module boundaries and cycles).
 
 ### Known limits of this step
@@ -215,7 +215,7 @@ and Ollama run alongside via Docker Compose.
 ## Run locally without Docker for the apps (needs JDK 25 + Maven)
 
     mvn clean package -DskipTests
-    java -jar spring-boot-admin/target/spring-boot-admin-0.1.0-SNAPSHOT.jar --server.port=8081
+    java -jar opspilot-sba-server/target/opspilot-sba-server-0.1.0-SNAPSHOT.jar --server.port=8081
     java -jar sample-apps/orders-service/target/orders-service-0.1.0-SNAPSHOT.jar --server.port=8082 --SERVICE_URL=http://localhost:8082
 
 ## Endpoints
@@ -257,9 +257,9 @@ Then query in Prometheus: `http_server_requests_seconds_count{status="500"}`
 
 ---
 
-# Step 2 – Platform skeleton and Application Registry
+# Step 2 – opspilot-app skeleton and Application Registry
 
-New module `platform` (port 8090): Spring Boot + JPA + Flyway + Postgres.
+New module `opspilot-app` (port 8090): Spring Boot + JPA + Flyway + Postgres.
 
 ## Run
 
@@ -268,7 +268,7 @@ New module `platform` (port 8090): Spring Boot + JPA + Flyway + Postgres.
        cd docker
        docker compose up postgres
 
-2. Run `com.cgi.opspilot.platform.PlatformApplication` (from IntelliJ, no arguments needed).
+2. Run `com.cgi.opspilot.opspilot-app.PlatformApplication` (from IntelliJ, no arguments needed).
    Flyway creates the schema on first start. Create the applications using the resource API.
 3. Run orders-service on 8082 and payments-service on 8083 as in Step 1.
 
@@ -289,7 +289,7 @@ Use Swagger UI or `requests.http` to configure the application and its monitorin
 
 # Step 3 – Data Collection layer (Splunk in Docker)
 
-The platform now collects data on its own every 30 seconds for every enabled environment:
+The opspilot-app now collects data on its own every 30 seconds for every enabled environment:
 
 | Data    | Adapter                    | Source                               | Stored in        |
 |---------|----------------------------|--------------------------------------|------------------|
@@ -298,7 +298,7 @@ The platform now collects data on its own every 30 seconds for every enabled env
 | Logs    | SplunkLogAdapter           | Splunk REST API (port 8089)          | `log_events`     |
 
 Adapters implement `MetricsAdapter` / `LogAdapter`, so Loki, Elastic or Dynatrace can be added later
-without touching the rest of the platform. Collected data older than 7 days is deleted hourly.
+without touching the rest of the opspilot-app. Collected data older than 7 days is deleted hourly.
 
 ## Run
 
@@ -320,7 +320,7 @@ without touching the rest of the platform. Collected data older than 7 days is d
    Fallback if that command fails: open http://localhost:8000 (admin / ChangeMe123!),
    Settings > Add Data > Monitor > Files & Directories, path `/opt/app-logs`, source type `Custom > spring_boot_log`,
    index `main`.
-4. Start Admin (8081), orders-service (8082), payments-service (8083), then the platform (8090).
+4. Start Admin (8081), orders-service (8082), payments-service (8083), then the opspilot-app (8090).
    This is the historical collector flow; the current initial schema does not include its tables.
 
 ## Try it
@@ -336,12 +336,12 @@ Then wait up to 30 s (or call `POST /api/collection/run`) and open, with ids fro
     /api/applications/<appId>/environments/<envId>/metrics?name=http_requests_5xx_total
     /api/applications/<appId>/environments/<envId>/logs?level=ERROR
 
-## Settings (platform/src/main/resources/application.yml)
+## Settings (opspilot-app/src/main/resources/application.yml)
 
 `opspilot.collection.*` controls interval, retention and the Splunk connection.
 `insecure-tls: true` accepts Splunk's self-signed certificate and is for local development ONLY.
 For a real Splunk, set `insecure-tls: false`, use a read-only service account and keep the password in a secret store.
-The current platform uses its global Splunk index and application-named log files rather than
+The current opspilot-app uses its global Splunk index and application-named log files rather than
 per-environment search overrides.
 
 ---
@@ -386,4 +386,4 @@ The Spring Boot Admin server now has `ErrorRateWatcher`. It reads each app's bui
 
 Test: restart Spring Boot Admin and OpsPilot, then call `http://localhost:8082/chaos/error` 4 times quickly.
 Within ~15s check `GET http://localhost:8090/api/incidents?status=OPEN`.
-Settings: `spring-boot-admin/src/main/resources/application.yml` (`opspilot.watcher.*`).
+Settings: `opspilot-sba-server/src/main/resources/application.yml` (`opspilot.watcher.*`).

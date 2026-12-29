@@ -9,7 +9,7 @@
     <version>0.1.0-SNAPSHOT</version>
     <relativePath>../pom.xml</relativePath>
   </parent>
-  <artifactId>spring-boot-admin</artifactId>
+  <artifactId>opspilot-sba-server</artifactId>
   <name>spring-boot-admin</name>
 
   <dependencies>
