@@ -1,8 +1,8 @@
-# Platform modules
+# opspilot-app modules
 
 OpsPilot is a Spring Modulith application with six functional modules under
-`com.cgi.opspilot.platform`. All generated documentation lives in
-`platform/target/spring-modulith-docs`, outside version control.
+`com.cgi.opspilot.opspilot-app`. All generated documentation lives in
+`opspilot-app/target/spring-modulith-docs`, outside version control.
 [`index.adoc`](index.adoc) assembles all diagrams and canvases into one document;
 this README provides context and links. Generate the artifacts locally before
 opening the assembled reference or following its links.
@@ -79,12 +79,12 @@ on `evidence.internal` is introduced.
 From the repository root, with JDK 25:
 
 ```sh
-mvn --batch-mode --no-transfer-progress -pl platform \
+mvn --batch-mode --no-transfer-progress -pl opspilot-app \
   -Dtest=ModularityTests,ModuleDocumentationTests test
 ```
 
 These tests verify boundaries and regenerate the documentation in
-`platform/target/spring-modulith-docs`; they do not start Spring, PostgreSQL, Splunk,
+`opspilot-app/target/spring-modulith-docs`; they do not start Spring, PostgreSQL, Splunk,
 or Ollama. The generator replaces the generated output folder on each run to remove
 obsolete artifacts. Maven `clean` removes the artifacts; regenerate them afterward.
 
@@ -92,7 +92,7 @@ Open the `.puml` files in a local PlantUML viewer, or render them with a local
 PlantUML installation:
 
 ```sh
-plantuml -tsvg platform/target/spring-modulith-docs/components.puml
+plantuml -tsvg opspilot-app/target/spring-modulith-docs/components.puml
 ```
 
 The diagrams use standalone UML syntax without remote includes. The aggregated

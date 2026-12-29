@@ -26,7 +26,7 @@
     </properties>
     <modules>
         <module>opspilot-sba-server</module>
-        <module>platform</module>
+        <module>opspilot-app</module>
     </modules>
 
     <dependencies>
