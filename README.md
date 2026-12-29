@@ -182,11 +182,11 @@ old history: that would not create the new schema. No existing databases are res
 ### Run
 
 1. `docker compose up -d` in `docker/` (Postgres + Splunk) as before.
-2. `mvn -q -DskipTests install`, then start platform (8090), spring-boot-admin (8080) and the sample apps.
+2. `mvn -q -DskipTests install`, then start platform (8090), opspilot-sba-server (8080) and the sample apps.
 3. On an empty database, Flyway applies `V1__initial_schema.sql`; Hibernate validates the result.
-4. While testing, set `opspilot.watcher.interval-ms: 15000` in `spring-boot-admin/.../application.yml`
+4. While testing, set `opspilot.watcher.interval-ms: 15000` in `opspilot-sba-server/.../application.yml`
    and register your app with a low `errorThreshold` (e.g. 3). Then call `http://localhost:8082/chaos/error` 4+ times.
-5. `GET /api/incidents?status=OPEN` shows opened incidents. Evidence is collected automatically and stored in `evidence_records`.
+5. `GET /incidents?status=OPEN` shows opened incidents. Evidence is collected automatically and stored in `evidence_records`.
 6. Check platform logs for evidence collection counts or Splunk failures; there is no evidence diagnostic HTTP endpoint.
 
 See `requests.http` for ready-made calls. Run `mvn -pl platform test` to execute `ModularityTests`
@@ -215,7 +215,7 @@ and Ollama run alongside via Docker Compose.
 ## Run locally without Docker for the apps (needs JDK 25 + Maven)
 
     mvn clean package -DskipTests
-    java -jar spring-boot-admin/target/spring-boot-admin-0.1.0-SNAPSHOT.jar --server.port=8081
+    java -jar opspilot-sba-server/target/opspilot-sba-server-0.1.0-SNAPSHOT.jar --server.port=8081
     java -jar sample-apps/orders-service/target/orders-service-0.1.0-SNAPSHOT.jar --server.port=8082 --SERVICE_URL=http://localhost:8082
 
 ## Endpoints
@@ -386,4 +386,4 @@ The Spring Boot Admin server now has `ErrorRateWatcher`. It reads each app's bui
 
 Test: restart Spring Boot Admin and OpsPilot, then call `http://localhost:8082/chaos/error` 4 times quickly.
 Within ~15s check `GET http://localhost:8090/api/incidents?status=OPEN`.
-Settings: `spring-boot-admin/src/main/resources/application.yml` (`opspilot.watcher.*`).
+Settings: `opspilot-sba-server/src/main/resources/application.yml` (`opspilot.watcher.*`).

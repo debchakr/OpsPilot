@@ -10,7 +10,7 @@
     <relativePath>../pom.xml</relativePath>
   </parent>
   <artifactId>platform</artifactId>
-  <name>opspilot-platform</name>
+  <name>platform</name>
 
   <dependencyManagement>
     <dependencies>

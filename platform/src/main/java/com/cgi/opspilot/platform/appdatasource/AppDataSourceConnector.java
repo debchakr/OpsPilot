@@ -7,8 +7,8 @@ import java.time.Duration;
 
 public interface AppDataSourceConnector {
 
-    public String getAppName();
+    String getAppSourceName();
 
-    ErrorStats fetch(ApplicationDetails app, Duration window);
+    ErrorStats fetch(ApplicationDetails applicationDetails, Duration window);
 
 }
