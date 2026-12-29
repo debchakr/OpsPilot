@@ -99,7 +99,7 @@ The root `lombok.config` preserves Spring `@Value` annotations on generated cons
 
 ## Step 6: Modulith platform (Phases 1 and 2)
 
-See [Platform module documentation](opspilot-app/docs/README.md) for all six modules,
+See [opspilot-app module documentation](opspilot-app/docs/README.md) for all six modules,
 their boundaries and event flow, generated PlantUML diagrams, and regeneration instructions.
 The shared `events` package is excluded from module detection, not from event processing.
 
