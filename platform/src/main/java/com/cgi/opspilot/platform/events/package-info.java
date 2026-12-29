@@ -1,2 +1,2 @@
-/** Shared events; anomaly-specific events are exposed by the anomaly module. */
+/** Shared events; anomaly and evidence events are exposed by their owning modules. */
 package com.cgi.opspilot.platform.events;

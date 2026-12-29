@@ -47,7 +47,7 @@ Content-Type: application/json
 
 {"application": "orders-service", "metric": "logback.events", "value": 40, "timestamp": "2026-01-01T10:05:00Z"}
 
-### 6. Detection state, incidents, evidence
+### 6. Detection state and incidents
 GET http://localhost:8090/api/anomalies/state
 
 ###
@@ -56,14 +56,8 @@ GET http://localhost:8090/api/incidents?status=OPEN
 ###
 GET http://localhost:8090/api/incidents/{{incidentId}}
 
-###
-GET http://localhost:8090/api/incidents/{{incidentId}}/evidence
-
-### 7. Splunk troubleshooting for one application
-GET http://localhost:8090/api/applications/{{appId}}/evidence/splunk-diagnose
-
-### 8. Close an incident by hand
+### 7. Close an incident by hand
 POST http://localhost:8090/api/incidents/{{incidentId}}/close
 
-### 9. Delete an application and its dependent data
+### 8. Delete an application and its dependent data
 DELETE http://localhost:8090/applications/{{appId}}

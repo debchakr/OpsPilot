@@ -15,6 +15,7 @@ spring:
   flyway:
     enabled: true
   modulith:
+    detection-strategy: com.cgi.opspilot.platform.PlatformModuleDetectionStrategy
     events:
       jdbc:
         schema-initialization:

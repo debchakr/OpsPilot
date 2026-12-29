@@ -1,0 +1,76 @@
+= OpsPilot Platform Modules
+:toc: left
+:toclevels: 2
+:sectnums:
+:imagesoutdir: ../target/spring-modulith-docs/images
+
+This reference assembles all generated module diagrams and canvases from
+`platform/target/spring-modulith-docs`. Internal beans are documented for reference,
+not exposed as public module APIs. The shared `events` package is excluded from
+module detection; event publication and listeners remain enabled.
+
+Generate the referenced artifacts from the repository root with JDK 25:
+
+[source,shell]
+----
+mvn --batch-mode --no-transfer-progress -pl platform \
+  -Dtest=ModularityTests,ModuleDocumentationTests test
+----
+
+Render this document with an AsciiDoc processor supporting PlantUML diagrams
+(for example, Asciidoctor with Asciidoctor Diagram). Generated artifacts are
+removed by Maven `clean` and must be regenerated afterward.
+
+== Module overview
+
+Arrows show code dependencies from consumer to provider, not chronological event flow.
+
+plantuml::../target/spring-modulith-docs/components.puml[,,format=svg]
+
+== Registry
+
+Application identities and monitoring settings.
+
+plantuml::../target/spring-modulith-docs/module-registry.puml[,,format=svg]
+
+include::../target/spring-modulith-docs/module-registry.adoc[]
+
+== Intake
+
+Metric readings and incident lifecycles.
+
+plantuml::../target/spring-modulith-docs/module-intake.puml[,,format=svg]
+
+include::../target/spring-modulith-docs/module-intake.adoc[]
+
+== Anomaly
+
+Reading baselines, threshold detection, and recovery events.
+
+plantuml::../target/spring-modulith-docs/module-anomaly.puml[,,format=svg]
+
+include::../target/spring-modulith-docs/module-anomaly.adoc[]
+
+== Evidence
+
+Splunk error-group collection, masking, persistence, and retention.
+
+plantuml::../target/spring-modulith-docs/module-evidence.puml[,,format=svg]
+
+include::../target/spring-modulith-docs/module-evidence.adoc[]
+
+== Knowledge
+
+Runbook, postmortem, and note ingestion with vector search.
+
+plantuml::../target/spring-modulith-docs/module-knowledge.puml[,,format=svg]
+
+include::../target/spring-modulith-docs/module-knowledge.adoc[]
+
+== Investigation
+
+Advisory incident analysis using evidence, relevant knowledge, and an LLM.
+
+plantuml::../target/spring-modulith-docs/module-investigation.puml[,,format=svg]
+
+include::../target/spring-modulith-docs/module-investigation.adoc[]

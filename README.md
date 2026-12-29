@@ -8,6 +8,12 @@ all four modules and run the tests, including the platform's module-boundary che
 Test reports are available as the `test-reports` artifact for 7 days, including on failed runs.
 No external services or repository secrets are required for the current tests.
 
+Platform integration and module tests use Testcontainers PostgreSQL with pgvector
+and require a running Docker-compatible engine. Each Spring test context owns its
+container; Spring Boot stops it after the context's database-dependent beans close.
+Do not share a static container bean across contexts: closing one context would stop
+the database while other contexts still need it during shutdown.
+
 To run the same checks locally, use JDK 25 and run from the repository root:
 daily at 04:23 UTC, and manually from the Actions tab. OWASP Dependency-Check first scans
 direct and transitive dependencies across all four modules, including test dependencies.
@@ -93,6 +99,10 @@ The root `lombok.config` preserves Spring `@Value` annotations on generated cons
 
 ## Step 6: Modulith platform (Phases 1 and 2)
 
+See [Platform module documentation](platform/docs/README.md) for all six modules,
+their boundaries and event flow, generated PlantUML diagrams, and regeneration instructions.
+The shared `events` package is excluded from module detection, not from event processing.
+
 Modules inside `platform` (one package each, they communicate through public events and module APIs):
 
 | Module    | What it does | Endpoints |
@@ -100,7 +110,7 @@ Modules inside `platform` (one package each, they communicate through public eve
 | registry  | Application resources with single-environment settings and a Git repository URL | `GET/POST /applications`, `GET/PUT/DELETE /applications/{id}` |
 | intake    | Receives readings, opens/closes incidents | `POST /api/events/spring-admin`, `GET /api/incidents`, `GET /api/incidents/{id}`, `POST /api/incidents/{id}/close` |
 | anomaly   | Decides: new errors since last reading >= threshold | None (event-driven) |
-| evidence  | After an incident opens: Splunk grouped error summary, masked, stored | `GET /api/incidents/{id}/evidence`, `GET /api/applications/{id}/evidence/splunk-diagnose` |
+| evidence  | After an incident opens: Splunk grouped error summary, masked, stored | None (event-driven) |
 
 Registry's controller, advice, service implementation, entity, repository, exception, and HTTP request/response records live in
 `registry.internal`, which Spring Modulith excludes from the module's public API.
@@ -114,6 +124,12 @@ Its detection service, typed `AnomalyState` record, and `AnomalyStateRepository`
 outside the module's public API. The repository owns persistence; the service coordinates readings and uses
 small, intent-revealing methods for new-error calculation, status decisions, and event publication.
 Other shared events remain in `events`.
+
+Evidence exposes only `EvidenceCollected` from the `evidence` package. Its service, repository,
+error-group records, Splunk client and settings, and masking helper live in `evidence.internal`.
+The service separates source collection from storage and publication: Splunk failures produce `FAILED` evidence,
+while persistence and serialization failures propagate instead of being recorded as successful or empty summaries.
+Evidence has no HTTP controller; collection is triggered by `IncidentOpened`, and stored summaries feed investigation.
 
 Flow: Spring Boot Admin (every 5 min, raw error counter) -> `POST /api/events/spring-admin` -> `MetricEventReceived`
 -> Anomaly Detection -> `AnomalyConfirmed` -> Intake opens ONE incident per application -> `IncidentOpened`
@@ -170,8 +186,8 @@ old history: that would not create the new schema. No existing databases are res
 3. On an empty database, Flyway applies `V1__initial_schema.sql`; Hibernate validates the result.
 4. While testing, set `opspilot.watcher.interval-ms: 15000` in `spring-boot-admin/.../application.yml`
    and register your app with a low `errorThreshold` (e.g. 3). Then call `http://localhost:8082/chaos/error` 4+ times.
-5. `GET /api/incidents?status=OPEN`, then `GET /api/incidents/{id}/evidence`.
-6. If evidence has 0 groups: `GET /api/applications/{id}/evidence/splunk-diagnose` shows the SPL sent and Splunk's answer.
+5. `GET /api/incidents?status=OPEN` shows opened incidents. Evidence is collected automatically and stored in `evidence_records`.
+6. Check platform logs for evidence collection counts or Splunk failures; there is no evidence diagnostic HTTP endpoint.
 
 See `requests.http` for ready-made calls. Run `mvn -pl platform test` to execute `ModularityTests`
 (checks module boundaries and cycles).
@@ -341,7 +357,7 @@ OpsPilot now reacts to alerts instead of only polling:
 
 An alert opens an incident (or counts as another event of the incident that is already open), and OpsPilot
 immediately collects fresh evidence for that application. A Spring Boot Admin `UP` alert closes the
-STATUS_DOWN incident. Look at the result with `GET /api/incidents` and `GET /api/incidents/{id}/evidence`.
+STATUS_DOWN incident. Look at the result with `GET /api/incidents`.
 
 The Spring Boot Admin side must POST this JSON to the endpoint:
 `{"application": "<name as registered in OpsPilot>", "status": "DOWN", "previousStatus": "UP"}`.
